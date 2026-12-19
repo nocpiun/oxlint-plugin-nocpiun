@@ -38,7 +38,16 @@ test("shared config enforces import ordering, styling, chaining and node rules",
   ]));
 });
 
-test("put union separators at the start of continuation lines and preserve comments", () => {
+test("allow single quotes and backticks when they avoid escaping double quotes", () => {
+  const fixture = project({ "quotes.ts": sample("quotes.ts") }, {});
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(["@stylistic(quotes)", "@stylistic(quotes)"]);
+
+  fixture.lint("--fix");
+  expect(fixture.read("quotes.ts")).toBe(sample("quotes.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
+
+test("put union separators at the start of continuation lines", () => {
   const fixture = project({ "inventory.ts": sample("union.ts") }, {});
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(["@stylistic(operator-linebreak)"]);
 

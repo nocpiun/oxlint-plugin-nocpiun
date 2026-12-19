@@ -7,7 +7,10 @@ export const stylisticRules: DummyRuleMap = {
     ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression"]
   }],
   "@stylistic/semi": ["error", "always"],
-  "@stylistic/quotes": ["error", "double"],
+  "@stylistic/quotes": ["error", "double", {
+    avoidEscape: true,
+    allowTemplateLiterals: "avoidEscape"
+  }],
   "@stylistic/keyword-spacing": ["error", {
     after: true,
     overrides: {

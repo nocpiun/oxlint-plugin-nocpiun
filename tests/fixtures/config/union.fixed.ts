@@ -1,3 +1,2 @@
-export type Packet =
-  | "fetch"
+export type Packet = "fetch"
   | "update";

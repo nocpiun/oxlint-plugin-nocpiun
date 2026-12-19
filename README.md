@@ -139,7 +139,7 @@ The preset resolves plugin paths automatically. Built-in rules use Oxlint's nati
 
 | Namespace | Plugin and purpose |
 | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` enforces two-space indentation, double quotes, semicolons, type member delimiters, and line breaks. |
+| `@stylistic` | `@stylistic/eslint-plugin` enforces two-space indentation, double quotes, semicolons, type member delimiters, and line breaks. Strings containing double quotes may use single quotes or backticks to avoid escaping them. |
 | `antfu` | `eslint-plugin-antfu` keeps a method chain on one line or puts each call on its own line. |
 | `import-js` | `eslint-plugin-import` orders type imports, built-in modules, and external dependencies. |
 | `legibility` | `oxlint-plugin-legibility` flags trivial wrapper functions, suggests guard clauses, and flags comments containing Chinese characters. |
