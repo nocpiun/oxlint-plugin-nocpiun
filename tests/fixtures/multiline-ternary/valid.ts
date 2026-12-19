@@ -6,3 +6,13 @@ export const label = (
   ? "ready"
   : "idle"
 );
+
+export const value = ready
+  ? (first)
+    + call(
+      item
+    )
+  : [fallback]
+    .concat(items)[
+      index
+    ];

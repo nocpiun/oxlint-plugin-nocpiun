@@ -5,6 +5,18 @@ type Ternary = ESTree.ConditionalExpression | ESTree.TSConditionalType;
 
 const closingTokens = new Map([["(", ")"], ["[", "]"], ["{", "}"]]);
 
+function enclosesBranch(first: Token, last: Token, tokens: (Token | ESTree.Comment)[]) {
+  // In (first) + call(...), the opening parenthesis closes before the branch ends.
+  let depth = 1;
+  for(const token of tokens) {
+    if(token.type !== "Punctuator") continue;
+    if(token.value === first.value) depth++;
+    if(token.value === last.value) depth--;
+    if(depth === 0) return false;
+  }
+  return depth === 1;
+}
+
 export default defineRule({
   meta: {
     type: "layout",
@@ -43,7 +55,8 @@ export default defineRule({
       const first = sourceCode.getTokenAfter(operator)!;
       const { line } = operator.loc.start;
 
-      if(isType && first.loc.start.line === line) return;
+      // Keep inline conditional types intact, but align operators that start a line.
+      if(isType && first.loc.start.line === line && !startsLine(operator)) return;
       if(
         first.loc.start.line !== line
         && !sourceCode.commentsExistBetween(operator, first)
@@ -61,8 +74,10 @@ export default defineRule({
       const base = indentation(last);
       if(base === indent) return;
 
-      // Only move lines starting with a token, never text inside a multiline literal.
       const tokens = sourceCode.getTokensBetween(first, last, { includeComments: true });
+      if(!enclosesBranch(first, last, tokens)) return;
+
+      // Only move lines starting with a token, never text inside a multiline literal.
       for(const token of [...tokens, last]) {
         if(!startsLine(token)) continue;
         const prefix = indentation(token);
@@ -90,7 +105,11 @@ export default defineRule({
         const close = sourceCode.getLastToken(node.parent)!;
         const braceIndent = indentation(open);
         indent = braceIndent + "  ";
-        startLine(sourceCode.getTokenAfter(open, { includeComments: true })!, indent);
+        const condition = sourceCode.getTokenAfter(open)!;
+        const leading = [...sourceCode.getCommentsBefore(condition), condition];
+        for(const token of leading) {
+          if(token === leading[0] || startsLine(token)) startLine(token, indent);
+        }
         startLine(close, braceIndent);
       } else if(outer !== undefined) {
         const before = sourceCode.getTokenBefore(node)?.value;
@@ -99,7 +118,6 @@ export default defineRule({
       }
       indents.set(node, indent);
 
-      // Type operators only move when there is already a break after them.
       align(question, sourceCode.getTokenBefore(colon)!, indent, isType);
       align(colon, sourceCode.getLastToken(node)!, indent, isType);
     }

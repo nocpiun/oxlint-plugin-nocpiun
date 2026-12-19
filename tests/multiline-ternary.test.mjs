@@ -24,9 +24,21 @@ test("separate JSX braces even when the operators already align and leave inline
   expect(fixture.lint()).toEqual([]);
 });
 
-test("keep single-line expressions and chains aligned with a standalone condition", () => {
+test("preserve inline ternaries, aligned chains and branches with unrelated delimiters", () => {
   const fixture = project({ "valid.ts": sample("valid.ts") }, rules, true);
   expect(fixture.lint()).toEqual([]);
+});
+
+test.each([
+  ["JSX conditions after leading comments", "comments.tsx", "comments.fixed.tsx", true],
+  ["conditional type operators without Stylistic", "types.ts", "types.fixed.ts", true],
+  ["conditional type operators with Stylistic", "types.ts", "types.fixed.ts", false]
+])("align %s in one pass", (_, input, output, standalone) => {
+  const fixture = project({ [input]: sample(input) }, standalone ? rules : {}, standalone);
+  fixture.lint("--fix");
+  expect(fixture.read(input)).toBe(sample(output));
+  expect(fixture.lint("--fix")).toEqual([]);
+  expect(fixture.read(input)).toBe(sample(output));
 });
 
 test("preserve comments, CRLF and multiline text in nested branches", () => {

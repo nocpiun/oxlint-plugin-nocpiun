@@ -4,7 +4,7 @@ export const stylisticRules: DummyRuleMap = {
   "@stylistic/indent": ["error", 2, {
     SwitchCase: 1,
     // JSX closers and multiline ternaries have dedicated alignment rules.
-    ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression"]
+    ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression", "TSConditionalType"]
   }],
   "@stylistic/semi": ["error", "always"],
   "@stylistic/quotes": ["error", "double", {
