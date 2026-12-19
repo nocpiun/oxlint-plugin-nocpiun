@@ -6,10 +6,8 @@ Oxlint ruleset for my projects.
 
 I share a base configuration across my JavaScript and TypeScript projects and enable Node.js, React, or Next.js rules as needed. Each project installs just `oxlint` and `oxlint-plugin-nocpiun`. The preset loads the third-party plugins automatically.
 
-To test a local build, run `npm ci` and `npm pack` in this repository. Then install the generated tarball in the target project, adjusting the path as needed.
-
 ```sh
-npm install -D oxlint@^1.78.0 ./oxlint-plugin-nocpiun-0.1.0.tgz
+npm install -D oxlint@^1.78.0 oxlint-plugin-nocpiun
 ```
 
 I keep project-specific settings in a single `oxlint.config.ts` at the project root. CommonJS projects can use `oxlint.config.mts`.
@@ -156,6 +154,9 @@ The preset resolves plugin paths automatically. Built-in rules use Oxlint's nati
 - `npm test` builds the package, then runs Vitest against the Oxlint CLI to test the individual rules and the shared configuration.
 - `npm test -- tests/multiline-condition.test.mjs` runs only the specified test file.
 - `npm run lint` builds the package and checks this repository with its own Node.js preset.
+- `npm pack` followed by `npm run test:package` tests the tarball in a temporary project.
+
+See the [publishing guide](https://github.com/nocpiun/oxlint-plugin-nocpiun/blob/main/.github/RELEASING.md) for the initial npm setup, version tags, and release commands.
 
 ## License
 
