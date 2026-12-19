@@ -3,6 +3,21 @@
   "version": "0.1.0",
   "description": "Oxlint ruleset for my projects.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nocpiun/oxlint-plugin-nocpiun.git"
+  },
+  "homepage": "https://github.com/nocpiun/oxlint-plugin-nocpiun#readme",
+  "bugs": {
+    "url": "https://github.com/nocpiun/oxlint-plugin-nocpiun/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "keywords": [
+    "oxlint-plugin"
+  ],
   "author": "NriotHrreion",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,6 +42,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && vitest",
+    "test:package": "node scripts/test-package.mjs",
     "lint": "npm run build && oxlint .",
     "prepack": "npm run build"
   },
@@ -47,6 +63,7 @@
   "devDependencies": {
     "@types/node": "^22.18.0",
     "oxlint": "1.78.0",
+    "semver": "^7.8.6",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"
   }

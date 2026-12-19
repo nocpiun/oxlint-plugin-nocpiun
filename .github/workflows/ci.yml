@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    outputs:
+      checksum:
+        description: SHA-256 of the tested npm tarball
+        value: ${{ jobs.build.outputs.checksum }}
 
 permissions:
   contents: read
@@ -27,6 +32,8 @@ jobs:
     name: Build
     needs: code-check
     runs-on: ubuntu-latest
+    outputs:
+      checksum: ${{ steps.pack.outputs.checksum }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,3 +42,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Test the packed plugin in a clean project
+        id: pack
+        run: |
+          tarball=$(npm pack --ignore-scripts --silent)
+          echo "checksum=$(sha256sum "$tarball" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          npm run test:package -- "$tarball"
