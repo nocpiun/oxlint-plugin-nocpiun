@@ -67,8 +67,9 @@ test("preserve comments, CRLF and multiline text in nested branches", () => {
   expect(fixture.lint()).toEqual([]);
 });
 
-test("fix nested branches and trailing operators without conflicting with Stylistic", () => {
+test("align nested branches and trailing operators after the preset adds parentheses", () => {
   const fixture = project({ "branches.ts": sample("branches.ts") }, {});
+  fixture.lint("--fix");
   fixture.lint("--fix");
   expect(fixture.read("branches.ts")).toBe(sample("branches.fixed.ts"));
   expect(fixture.lint()).toEqual([]);

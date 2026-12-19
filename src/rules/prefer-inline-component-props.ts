@@ -15,9 +15,11 @@ function getComponent(parameter: ESTree.Node) {
   ) return;
   if(fn.typeParameters || fn.params.length !== 1 || fn.params[0] !== parameter) return;
 
-  const name = fn.type === "FunctionDeclaration"
+  const name = (
+    fn.type === "FunctionDeclaration"
     ? fn.id
-    : fn.parent.type === "VariableDeclarator" ? fn.parent.id : null;
+    : fn.parent.type === "VariableDeclarator" ? fn.parent.id : null
+  );
   if(name?.type !== "Identifier" || !/^[A-Z]/.test(name.name)) return;
 
   return fn;

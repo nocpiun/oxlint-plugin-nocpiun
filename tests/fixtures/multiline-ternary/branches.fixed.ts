@@ -1,25 +1,31 @@
 export function getItems(loading: boolean) {
-  const state = loading
+  const state = (
+    loading
     ? {
       status: "loading"
     }
     : [
       "ready"
-    ];
+    ]
+  );
   return state;
 }
 
 export function text(isA: boolean, isB: boolean) {
-  return isA
+  return (
+    isA
     ? isB
       ? "inner"
       : "double"
-    : "outer";
+    : "outer"
+  );
 }
 
-export const result = available
+export const result = (
+  available
   ? "ready"
-  : "loading";
+  : "loading"
+);
 
 export type Size<T> = T extends number
   ? "numeric"

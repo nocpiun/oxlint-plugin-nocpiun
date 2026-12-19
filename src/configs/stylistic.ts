@@ -49,6 +49,7 @@ export const stylisticRules: DummyRuleMap = {
     }
   }],
   "nocpiun/multiline-ternary": "error",
+  "nocpiun/multiline-ternary-parens": "error",
   "antfu/consistent-chaining": ["error", { allowLeadingPropertyAccess: true }],
   "nocpiun/multiline-condition": "warn"
 };

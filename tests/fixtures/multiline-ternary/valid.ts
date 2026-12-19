@@ -7,7 +7,8 @@ export const label = (
   : "idle"
 );
 
-export const value = ready
+export const value = (
+  ready
   ? (first)
     + call(
       item
@@ -15,7 +16,8 @@ export const value = ready
   : [fallback]
     .concat(items)[
       index
-    ];
+    ]
+);
 
 export type Result<T> = T extends null ? never : T extends string
   ? string

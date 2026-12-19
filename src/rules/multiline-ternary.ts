@@ -97,8 +97,11 @@ export default defineRule({
       const question = sourceCode.getFirstTokenBetween(test, consequent, (token) => token.value === "?")!;
       const colon = sourceCode.getFirstTokenBetween(consequent, alternate, (token) => token.value === ":")!;
       const first = sourceCode.getFirstToken(node)!;
+      const before = sourceCode.getTokenBefore(node);
       const base = indentation(first);
-      let indent = !isType && startsLine(first) ? base : base + "  ";
+      // A leading block comment can share the condition's line inside parentheses.
+      const ownLine = startsLine(first) || (before?.value === "(" && before.loc.end.line < first.loc.start.line);
+      let indent = !isType && ownLine ? base : base + "  ";
       // Nested types can share a line with the outer condition, so use their actual line indentation.
       const outer = isType ? undefined : indents.get(node.parent);
       if(node.parent.type === "JSXExpressionContainer") {
@@ -113,9 +116,8 @@ export default defineRule({
         }
         startLine(close, braceIndent);
       } else if(outer !== undefined) {
-        const before = sourceCode.getTokenBefore(node)?.value;
-        if(before === ":") indent = outer;
-        if(before === "?") indent = outer + "  ";
+        if(before?.value === ":") indent = outer;
+        if(before?.value === "?") indent = outer + "  ";
       }
       indents.set(node, indent);
 

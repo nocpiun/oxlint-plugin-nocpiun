@@ -94,6 +94,7 @@ These rules cover JSX spacing, inline prop types, multiline conditions, and tern
 | `nocpiun/prefer-inline-component-props` | warn | React and TypeScript rules are enabled |
 | `nocpiun/multiline-condition` | warn | Stylistic rules are enabled |
 | `nocpiun/multiline-ternary` | error | Stylistic rules are enabled |
+| `nocpiun/multiline-ternary-parens` | error | Stylistic rules are enabled |
 
 **jsx-self-closing-spacing** requires one space before `/>` on tags without props, as in `<Spinner />`. On tags with props, place `/>` directly after the last prop, as in `<Input disabled/>` or `<Button {...props}/>`. The same rule applies to single-line and multiline tags. It preserves the newline after a line comment.
 
@@ -133,6 +134,34 @@ if(
 }
 ```
 
+**multiline-ternary-parens** wraps the whole ternary when any part spans multiple lines. The condition starts one level deeper on the next line, and the closing parenthesis starts its own line. Directly nested branches share the outer pair. Single-line ternaries, JSX expression containers and TypeScript conditional types are exempt.
+
+A sole argument can use the call's parentheses. Array elements and arguments in calls with multiple arguments need their own pair.
+
+```ts
+const label = (
+  pending
+  ? "loading"
+  : ready
+  ? "ready"
+  : "idle"
+);
+
+setValue(
+  ready
+  ? "yes"
+  : "no"
+);
+
+setField(key, (
+  ready
+  ? "yes"
+  : "no"
+));
+```
+
+The two ternary rules can be disabled independently. When both parentheses and operator placement need fixing, run Oxlint again to check for remaining issues.
+
 To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
 
 ```json
@@ -142,7 +171,8 @@ To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
     "nocpiun/jsx-self-closing-spacing": "error",
     "nocpiun/prefer-inline-component-props": "warn",
     "nocpiun/multiline-condition": "warn",
-    "nocpiun/multiline-ternary": "error"
+    "nocpiun/multiline-ternary": "error",
+    "nocpiun/multiline-ternary-parens": "error"
   }
 }
 ```
