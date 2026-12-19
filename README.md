@@ -1,0 +1,162 @@
+# oxlint-plugin-nocpiun
+
+Oxlint ruleset for my projects.
+
+## Usage
+
+I share a base configuration across my JavaScript and TypeScript projects and enable Node.js, React, or Next.js rules as needed. Each project installs just `oxlint` and `oxlint-plugin-nocpiun`. The preset loads the third-party plugins automatically.
+
+To test a local build, run `npm ci` and `npm pack` in this repository. Then install the generated tarball in the target project, adjusting the path as needed.
+
+```sh
+npm install -D oxlint@^1.78.0 ./oxlint-plugin-nocpiun-0.1.0.tgz
+```
+
+I keep project-specific settings in a single `oxlint.config.ts` at the project root. CommonJS projects can use `oxlint.config.mts`.
+
+```ts
+import nocpiun from "oxlint-plugin-nocpiun/config";
+
+export default nocpiun();
+```
+
+| Project | Configuration |
+| --- | --- |
+| JavaScript only | `nocpiun({ typescript: false })` |
+| JavaScript / TypeScript | `nocpiun()` |
+| Node.js ESM | `nocpiun({ node: true })` |
+| React | `nocpiun({ react: true })` |
+| Next.js / Vinext | `nocpiun({ nextjs: true })` |
+
+Run `npx oxlint .` to check the project or `npx oxlint --fix .` to apply fixes. For existing projects, it helps to review fixes one directory at a time. Use `--deny-warnings` to make warnings fail CI.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `typescript` | `true` | Applies TypeScript rules to `.ts`, `.tsx`, `.mts`, and `.cts` files. |
+| `stylistic` | `true` | Checks formatting, method chains, multiline conditions, and JSX closing tags. |
+| `node` | `false` | Enables the Node.js environment and requires ES modules and the `node:` prefix for built-in imports. |
+| `react` | `false` | Enables the browser environment and checks React, JSX, Hooks, and Effects. |
+| `nextjs` | `false` | Enables Next.js and React rules and both the browser and Node.js environments. Set `node: true` separately to enforce Node.js import rules. |
+| `a11y` | Follows React | Set to `false` to disable JSX accessibility checks in React projects. |
+
+Project-specific `rules` take precedence over the preset. The configuration also accepts additional `ignorePatterns`, `overrides`, `plugins`, and `jsPlugins`, along with `env` and `settings`.
+
+The preset ignores `node_modules/`, `dist/`, and `build/` at any depth. React projects also ignore `components/ui/`. Next.js projects additionally ignore `.next/` and `.vinext/`.
+
+Oxlint's default `correctness` category is disabled and rules are selected individually. The shared defaults allow explicit `any`. In React projects, `react/display-name` is off and `react/no-children-prop` is on.
+
+For example, a Next.js project can disallow explicit `any`, require component display names, and restrict imports from `auth` in the user and comment services.
+
+```ts
+import nocpiun from "oxlint-plugin-nocpiun/config";
+
+export default nocpiun({
+  nextjs: true,
+  ignorePatterns: ["components/animations/**", "generated/**"],
+  rules: {
+    "typescript/no-explicit-any": "error",
+    "react/display-name": "error",
+    "nocpiun/multiline-condition": ["error", { maxLength: 100, allowGroups: true }]
+  },
+  overrides: [{
+    files: ["lib/services/user/**", "lib/services/comment/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{ regex: "(^|/)auth(/|$|\\.)" }]
+      }]
+    }
+  }]
+});
+```
+
+A component library can add its own rules alongside the shared ones. This example loads `prefer-clsx` from `./oxlint-plugins/prefer-clsx.mjs` in the library.
+
+```ts
+import nocpiun from "oxlint-plugin-nocpiun/config";
+
+export default nocpiun({
+  react: true,
+  jsPlugins: [{ name: "local", specifier: "./oxlint-plugins/prefer-clsx.mjs" }],
+  rules: {
+    "local/prefer-clsx": "warn",
+    "react/no-children-prop": "off"
+  }
+});
+```
+
+## Custom rules
+
+These three rules cover my preferences for JSX spacing, inline prop types, and multiline conditions.
+
+| Rule | Default severity | Enabled when |
+| --- | --- | --- |
+| `nocpiun/jsx-self-closing-spacing` | error | React and stylistic rules are enabled |
+| `nocpiun/prefer-inline-component-props` | warn | React and TypeScript rules are enabled |
+| `nocpiun/multiline-condition` | warn | Stylistic rules are enabled |
+
+**jsx-self-closing-spacing** requires one space before `/>` on tags without props, as in `<Spinner />`. On tags with props, place `/>` directly after the last prop, as in `<Input disabled/>` or `<Button {...props}/>`. The same rule applies to single-line and multiline tags. It preserves the newline after a line comment.
+
+**prefer-inline-component-props** prefers inline prop types for functions that return JSX and whose names start with an uppercase letter. It also checks functions assigned to variables with uppercase initials.
+
+The rule only considers unexported, top-level object type aliases and interfaces that contain only simple properties and are used once. It skips inherited, generic, recursive, and shared types, as well as declarations containing `ref`, `this`, or `typeof`. It applies an automatic fix only when the type declaration immediately precedes the top-level component and can safely move into the parameter list.
+
+```tsx
+export function Card({ title }: { title: string }) {
+  return <h2>{title}</h2>;
+}
+```
+
+**multiline-condition** checks `if` conditions that use `&&` or `||`. If the condition already spans multiple lines or its closing parenthesis falls past column `maxLength`, the rule puts each logical operator at the start of a continuation line. It preserves explicit grouping with parentheses. If the condition contains comments, the rule reports violations without applying a fix.
+
+- `maxLength` defaults to `80`. Set it to `0` to check only conditions that already span multiple lines.
+- `indent` sets the number of extra spaces for continuation lines. It defaults to `2`.
+- `allowGroups` defaults to `false`. Set it to `true` to keep tests that already share a line in a multiline condition together.
+
+```ts
+if(
+  !thread
+  || thread.length > maxThreadLength
+  || (locked && !isAdmin)
+) return;
+```
+
+To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
+
+```json
+{
+  "jsPlugins": ["oxlint-plugin-nocpiun"],
+  "rules": {
+    "nocpiun/jsx-self-closing-spacing": "error",
+    "nocpiun/prefer-inline-component-props": "warn",
+    "nocpiun/multiline-condition": "warn"
+  }
+}
+```
+
+## Third-party rules
+
+The preset resolves plugin paths automatically. Built-in rules use Oxlint's native namespaces. Use the following namespaces to configure third-party rules.
+
+| Namespace | Plugin and purpose |
+| --- | --- |
+| `@stylistic` | `@stylistic/eslint-plugin` enforces two-space indentation, double quotes, semicolons, type member delimiters, and line breaks. |
+| `antfu` | `eslint-plugin-antfu` keeps a method chain on one line or puts each call on its own line. |
+| `import-js` | `eslint-plugin-import` orders type imports, built-in modules, and external dependencies. |
+| `legibility` | `oxlint-plugin-legibility` flags trivial wrapper functions, suggests guard clauses, and flags comments containing Chinese characters. |
+| `react-js` | `eslint-plugin-react` checks JSX closing bracket placement, callback names, and props destructuring. |
+| `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` flags Effects that derive state, chain updates, or handle user events. |
+| `eslint-js` | The preset loads `oxlint-plugin-eslint` when project rules or overrides reference a rule such as `eslint-js/no-restricted-syntax`. |
+
+## Development
+
+- `npm run build` compiles the package to ESM and generates TypeScript declarations.
+- `npm run typecheck` checks types without emitting files.
+- `npm test` builds the package, then runs Vitest against the Oxlint CLI to test the individual rules and the shared configuration.
+- `npm test -- tests/multiline-condition.test.mjs` runs only the specified test file.
+- `npm run lint` builds the package and checks this repository with its own Node.js preset.
+
+## License
+
+[MIT](./LICENSE)

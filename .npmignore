@@ -1,0 +1,11 @@
+/src/
+/tests/
+/coverage/
+/oxlint.config.ts
+/tsconfig.json
+
+*.tsbuildinfo
+*.tgz
+*.log
+.env
+.env.*

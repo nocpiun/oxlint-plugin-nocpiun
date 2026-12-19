@@ -1,0 +1,53 @@
+{
+  "name": "oxlint-plugin-nocpiun",
+  "version": "0.1.0",
+  "description": "Oxlint ruleset for my projects.",
+  "license": "MIT",
+  "author": "NriotHrreion",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.18.0 || >=24"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest",
+    "lint": "npm run build && oxlint .",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.78.0"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "^1.78.0",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-antfu": "^3.3.2",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
+    "oxlint-plugin-eslint": "^1.78.0",
+    "oxlint-plugin-legibility": "0.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "oxlint": "1.78.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11"
+  }
+}
