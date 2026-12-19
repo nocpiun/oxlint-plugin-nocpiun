@@ -38,6 +38,15 @@ test("shared config enforces import ordering, styling, chaining and node rules",
   ]));
 });
 
+test("put union separators at the start of continuation lines and preserve comments", () => {
+  const fixture = project({ "inventory.ts": sample("union.ts") }, {});
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(["@stylistic(operator-linebreak)"]);
+
+  fixture.lint("--fix");
+  expect(fixture.read("inventory.ts")).toBe(sample("union.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
+
 test("Next enables React, respects ignores and supports project and file overrides", () => {
   const fixture = project({
     "demo.tsx": sample("next.tsx"),
