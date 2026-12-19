@@ -32,10 +32,10 @@ Run `npx oxlint .` to check the project or `npx oxlint --fix .` to apply fixes. 
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `typescript` | `true` | Applies TypeScript rules to `.ts`, `.tsx`, `.mts`, and `.cts` files. |
+| `typescript` | `true` | Applies TypeScript rules to `.ts`, `.tsx`, `.mts`, and `.cts` files. Imports containing only inline type specifiers must use `import type`. |
 | `stylistic` | `true` | Checks formatting, method chains, multiline conditions, and JSX closing tags. |
 | `node` | `false` | Enables the Node.js environment and requires ES modules and the `node:` prefix for built-in imports. |
-| `react` | `false` | Enables the browser environment and checks React, JSX, Hooks, and Effects. |
+| `react` | `false` | Enables the browser environment and checks React, JSX, and Hooks. |
 | `nextjs` | `false` | Enables Next.js and React rules and both the browser and Node.js environments. Set `node: true` separately to enforce Node.js import rules. |
 | `a11y` | Follows React | Set to `false` to disable JSX accessibility checks in React projects. |
 
@@ -139,12 +139,12 @@ The preset resolves plugin paths automatically. Built-in rules use Oxlint's nati
 
 | Namespace | Plugin and purpose |
 | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` enforces two-space indentation, double quotes, semicolons, type member delimiters, and line breaks. |
+| `@stylistic` | `@stylistic/eslint-plugin` enforces two-space indentation, double quotes, semicolons, type member delimiters, and line breaks. Strings containing double quotes may use single quotes or backticks to avoid escaping them. |
 | `antfu` | `eslint-plugin-antfu` keeps a method chain on one line or puts each call on its own line. |
 | `import-js` | `eslint-plugin-import` orders type imports, built-in modules, and external dependencies. |
-| `legibility` | `oxlint-plugin-legibility` flags trivial wrapper functions, suggests guard clauses, and flags comments containing Chinese characters. |
-| `react-js` | `eslint-plugin-react` checks JSX closing bracket placement, callback names, and props destructuring. |
-| `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` flags Effects that derive state, chain updates, or handle user events. |
+| `legibility` | `oxlint-plugin-legibility` suggests guard clauses. |
+| `react-js` | `eslint-plugin-react` checks JSX closing bracket placement and props destructuring. |
+| `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` is available in React projects. Its rules are off by default. |
 | `eslint-js` | The preset loads `oxlint-plugin-eslint` when project rules or overrides reference a rule such as `eslint-js/no-restricted-syntax`. |
 
 ## Development

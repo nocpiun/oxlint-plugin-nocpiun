@@ -7,7 +7,10 @@ export const stylisticRules: DummyRuleMap = {
     ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression"]
   }],
   "@stylistic/semi": ["error", "always"],
-  "@stylistic/quotes": ["error", "double"],
+  "@stylistic/quotes": ["error", "double", {
+    avoidEscape: true,
+    allowTemplateLiterals: "avoidEscape"
+  }],
   "@stylistic/keyword-spacing": ["error", {
     after: true,
     overrides: {
@@ -24,7 +27,25 @@ export const stylisticRules: DummyRuleMap = {
   "@stylistic/nonblock-statement-body-position": ["error", "beside"],
   "@stylistic/no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],
   "@stylistic/operator-linebreak": ["error", "after", {
-    overrides: { "&&": "before", "||": "before", "?": "before", ":": "before" }
+    overrides: {
+      "&&": "before",
+      "||": "before",
+      "??": "before",
+      "|": "before",
+      "&": "before",
+      "?": "before",
+      ":": "before",
+      "+": "before",
+      "-": "before",
+      "*": "before",
+      "/": "before",
+      "%": "before",
+      "**": "before",
+      "<<": "before",
+      ">>": "before",
+      ">>>": "before",
+      "=": "before",
+    }
   }],
   "@stylistic/multiline-ternary": ["error", "always-multiline"],
   "antfu/consistent-chaining": ["error", { allowLeadingPropertyAccess: true }],

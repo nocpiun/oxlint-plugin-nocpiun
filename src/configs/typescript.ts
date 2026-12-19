@@ -19,7 +19,7 @@ export const typescriptRules: DummyRuleMap = {
   "typescript/prefer-namespace-keyword": "error",
   "typescript/triple-slash-reference": "error",
   "typescript/consistent-type-imports": "warn",
-  "typescript/no-import-type-side-effects": "warn",
+  "typescript/no-import-type-side-effects": "error",
   "no-var": "error",
   "prefer-const": "error",
   "prefer-rest-params": "error",
