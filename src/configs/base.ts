@@ -15,9 +15,9 @@ export const baseRules: DummyRuleMap = {
     "newlines-between": "ignore"
   }],
   "unicorn/prefer-structured-clone": "warn",
-  "legibility/no-trivial-wrapper-functions": "warn",
+  "legibility/no-trivial-wrapper-functions": "off",
   "legibility/prefer-guard-clauses": "warn",
-  "legibility/no-unmatched-comments": ["warn", { matchers: ["^[^\\u3400-\\u9fff]*$"] }]
+  "legibility/no-unmatched-comments": "off"
 };
 
 export const nodeRules: DummyRuleMap = {

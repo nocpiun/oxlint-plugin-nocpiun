@@ -22,20 +22,17 @@ export const reactRules: DummyRuleMap = {
   "react/exhaustive-deps": "warn",
   "react/require-render-return": "error",
   "react/jsx-pascal-case": "error",
-  "react/function-component-definition": ["warn", { namedComponents: "function-declaration" }],
+  "react/function-component-definition": "off",
   "react-js/jsx-uses-vars": "error",
   "react-js/no-deprecated": "error",
   "react-js/prop-types": "error",
   "react-js/require-render-return": "error",
   "react-js/destructuring-assignment": ["warn", "always", { destructureInSignature: "always" }],
-  "react-js/jsx-handler-names": ["warn", {
-    checkLocalVariables: true,
-    eventHandlerPrefix: "(?:handle|on)"
-  }],
-  "react-effects/no-derived-state": "warn",
-  "react-effects/no-chain-state-updates": "warn",
-  "react-effects/no-event-handler": "warn",
-  "react-effects/no-adjust-state-on-prop-change": "warn"
+  "react-js/jsx-handler-names": "off",
+  "react-effects/no-derived-state": "off",
+  "react-effects/no-chain-state-updates": "off",
+  "react-effects/no-event-handler": "off",
+  "react-effects/no-adjust-state-on-prop-change": "off"
 };
 
 export const jsxStyleRules: DummyRuleMap = {
