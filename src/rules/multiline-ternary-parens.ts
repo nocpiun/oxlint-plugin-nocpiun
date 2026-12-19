@@ -1,6 +1,9 @@
 import type { ESTree, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
+// These tokens can continue a parenthesized expression across a line break.
+const continuationTokens = new Set(["(", "[", "+", "-", "<", "*"]);
+
 export default defineRule({
   meta: {
     type: "layout",
@@ -26,7 +29,10 @@ export default defineRule({
       const inner = indent + "  ";
       const breakAfter = first.loc.start.line === open.loc.end.line;
       const breakBefore = last.loc.end.line === close.loc.start.line;
-      const { line, column } = node.loc.start;
+      // Indent before the first comment sharing the condition's line.
+      const head = sourceCode.getCommentsBefore(node)
+        .find((comment) => comment.loc.start.line === node.loc.start.line) ?? node;
+      const { line, column } = head.loc.start;
       const alignTest = column === indentation(line).length && indentation(line) !== inner;
       const alignClose = !breakBefore && indentation(close.loc.start.line) !== indent;
       if(!breakAfter && !breakBefore && !alignTest && !alignClose) return;
@@ -36,7 +42,7 @@ export default defineRule({
         messageId: "layout",
         *fix(fixer) {
           if(breakAfter) yield fixer.replaceTextRange([open.range[1], first.range[0]], newline + inner);
-          if(alignTest) yield fixer.replaceTextRange([node.range[0] - column, node.range[0]], inner);
+          if(alignTest) yield fixer.replaceTextRange([head.range[0] - column, head.range[0]], inner);
           if(breakBefore) yield fixer.replaceTextRange([last.range[1], close.range[0]], newline + indent);
           if(alignClose) yield fixer.replaceTextRange([close.range[0] - close.loc.start.column, close.range[0]], indent);
         }
@@ -65,19 +71,26 @@ export default defineRule({
           return;
         }
 
+        // Either parenthesis can remove a statement boundary that relies on ASI.
+        const statement = parent.type === "SequenceExpression" ? parent.parent : parent;
+        const joinsPrevious = statement.type === "ExpressionStatement"
+          && statement.range[0] === node.range[0]
+          && before
+          && before.value !== ";";
+        const joinsNext = after && after.loc.start.line > node.loc.end.line && (
+          continuationTokens.has(after.value)
+          || after.type === "RegularExpression"
+          || (after.type === "Template" && after.value.startsWith("`"))
+        );
+        if(joinsPrevious || joinsNext) {
+          report({ node, messageId: "wrap" });
+          return;
+        }
+
         report({
           node,
           messageId: "wrap",
           *fix(fixer) {
-            // A leading "(" can turn an expression statement into a call on the previous line.
-            const statement = parent.type === "SequenceExpression" ? parent.parent : parent;
-            if(
-              statement.type === "ExpressionStatement"
-              && statement.range[0] === node.range[0]
-              && before
-              && before.value !== ";"
-            ) return;
-
             const { line, column } = node.loc.start;
             const ownLine = indentation(line).length === column;
             const join = ownLine && before && ["=", "=>", ":"].includes(before.value)

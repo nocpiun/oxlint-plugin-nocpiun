@@ -98,10 +98,11 @@ export default defineRule({
       const colon = sourceCode.getFirstTokenBetween(consequent, alternate, (token) => token.value === ":")!;
       const first = sourceCode.getFirstToken(node)!;
       const before = sourceCode.getTokenBefore(node);
-      const base = indentation(first);
-      // A leading block comment can share the condition's line inside parentheses.
-      const ownLine = startsLine(first) || (before?.value === "(" && before.loc.end.line < first.loc.start.line);
-      let indent = !isType && ownLine ? base : base + "  ";
+      const ownLine = !isType && startsLine(first);
+      // A block comment before the condition may itself need reindenting.
+      const anchor = !isType && !ownLine && before?.value === "(" ? before : first;
+      const base = indentation(anchor);
+      let indent = ownLine ? base : base + "  ";
       // Nested types can share a line with the outer condition, so use their actual line indentation.
       const outer = isType ? undefined : indents.get(node.parent);
       if(node.parent.type === "JSXExpressionContainer") {

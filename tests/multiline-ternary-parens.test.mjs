@@ -41,10 +41,34 @@ test("wrap a ternary when only its branch spans lines", () => {
   expect(fixture.lint()).toEqual([]);
 });
 
-test("report without joining an expression statement to the previous call", () => {
-  const fixture = project({ "unsafe.js": sample("unsafe.js") }, rules, true);
-  expect(fixture.lint("--fix").map((issue) => issue.rule)).toEqual([code, code]);
-  expect(fixture.read("unsafe.js")).toBe(sample("unsafe.js"));
+test.each([
+  ["unsafe.js", 5],
+  ["following.js", 1]
+])("report without joining adjacent statements in %s", (file, count) => {
+  const fixture = project({ [file]: sample(file) }, rules, true);
+  expect(fixture.lint("--fix").map((issue) => issue.rule)).toEqual(Array(count).fill(code));
+  expect(fixture.read(file)).toBe(sample(file));
+});
+
+test("let the preset insert a semicolon before wrapping the ternary", () => {
+  const fixture = project({ "following.js": sample("following.js") }, {});
+  fixture.lint("--fix");
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual([code]);
+  fixture.lint("--fix");
+  expect(fixture.read("following.js")).toBe(sample("following.fixed.js"));
+  expect(fixture.lint()).toEqual([]);
+});
+
+test.each([true, false])("indent the line before a leading block comment (standalone = %s)", (standalone) => {
+  const fixture = project({ "comments.ts": sample("comments.ts") }, standalone ? rules : {}, standalone);
+  const issues = fixture.lint().filter((issue) => issue.rule !== "@stylistic(indent)");
+  expect(issues).toEqual([
+    expect.objectContaining({ rule: code, line: 2 }),
+    expect.objectContaining({ rule: code, line: 9 })
+  ]);
+  fixture.lint("--fix");
+  expect(fixture.read("comments.ts")).toBe(sample("comments.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
 });
 
 test("allow opting out of parentheses independently of operator alignment", () => {
