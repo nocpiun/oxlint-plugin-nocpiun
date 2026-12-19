@@ -10,5 +10,10 @@ export const view = (
     {/* Inline */ ready
     ? "Yes"
     : "No"}
+    {
+    /* cache */ ready
+      ? <span>Yes</span>
+      : <span>No</span>
+    }
   </div>
 );

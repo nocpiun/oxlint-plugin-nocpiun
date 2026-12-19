@@ -1,5 +1,6 @@
 import type { ESTree, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+import { enclosingParens } from "../utils/ternary.js";
 
 type Ternary = ESTree.ConditionalExpression | ESTree.TSConditionalType;
 
@@ -98,11 +99,16 @@ export default defineRule({
       const colon = sourceCode.getFirstTokenBetween(consequent, alternate, (token) => token.value === ":")!;
       const first = sourceCode.getFirstToken(node)!;
       const before = sourceCode.getTokenBefore(node);
-      const ownLine = !isType && startsLine(first);
-      // A block comment before the condition may itself need reindenting.
-      const anchor = !isType && !ownLine && before?.value === "(" ? before : first;
-      const base = indentation(anchor);
+      // Ignore leading comments when checking for code on the condition's line.
+      const ownLine = !isType && before?.loc.end.line !== first.loc.start.line;
+      const base = indentation(first);
       let indent = ownLine ? base : base + "  ";
+      if(
+        !isType
+        && before?.value === "("
+        && sourceCode.commentsExistBetween(before, first)
+        && enclosingParens(sourceCode, node)
+      ) indent = indentation(before) + "  ";
       // Nested types can share a line with the outer condition, so use their actual line indentation.
       const outer = isType ? undefined : indents.get(node.parent);
       if(node.parent.type === "JSXExpressionContainer") {

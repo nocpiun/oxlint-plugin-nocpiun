@@ -1,5 +1,6 @@
 import type { ESTree, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+import { enclosingParens } from "../utils/ternary.js";
 
 // These tokens can continue a parenthesized expression across a line break.
 const continuationTokens = new Set(["(", "[", "+", "-", "<", "*"]);
@@ -29,20 +30,24 @@ export default defineRule({
       const inner = indent + "  ";
       const breakAfter = first.loc.start.line === open.loc.end.line;
       const breakBefore = last.loc.end.line === close.loc.start.line;
-      // Indent before the first comment sharing the condition's line.
-      const head = sourceCode.getCommentsBefore(node)
-        .find((comment) => comment.loc.start.line === node.loc.start.line) ?? node;
-      const { line, column } = head.loc.start;
-      const alignTest = column === indentation(line).length && indentation(line) !== inner;
+      // Only change the whitespace before the first comment or token on each line.
+      const misaligned = [...sourceCode.getCommentsBefore(node), node].filter((part) => {
+        const { line, column } = part.loc.start;
+        const current = indentation(line);
+        return column === current.length && current !== inner;
+      });
       const alignClose = !breakBefore && indentation(close.loc.start.line) !== indent;
-      if(!breakAfter && !breakBefore && !alignTest && !alignClose) return;
+      if(!breakAfter && !breakBefore && !misaligned.length && !alignClose) return;
 
       report({
-        node,
+        node: misaligned[0] ?? node,
         messageId: "layout",
         *fix(fixer) {
           if(breakAfter) yield fixer.replaceTextRange([open.range[1], first.range[0]], newline + inner);
-          if(alignTest) yield fixer.replaceTextRange([head.range[0] - column, head.range[0]], inner);
+          for(const part of misaligned) {
+            const start = part.range[0];
+            yield fixer.replaceTextRange([start - part.loc.start.column, start], inner);
+          }
           if(breakBefore) yield fixer.replaceTextRange([last.range[1], close.range[0]], newline + indent);
           if(alignClose) yield fixer.replaceTextRange([close.range[0] - close.loc.start.column, close.range[0]], indent);
         }
@@ -56,25 +61,19 @@ export default defineRule({
         if(parent.type === "JSXExpressionContainer") return;
         if(parent.type === "ConditionalExpression" && parent.test !== node) return;
 
-        const before = sourceCode.getTokenBefore(node);
-        let after = sourceCode.getTokenAfter(node);
-        // A sole argument can use the call's parentheses, even with a trailing comma.
-        if(
-          after?.value === ","
-          && (
-            ((parent.type === "CallExpression" || parent.type === "NewExpression") && parent.arguments.length === 1)
-            || (parent.type === "ImportExpression" && !parent.options)
-          )
-        ) after = sourceCode.getTokenAfter(after);
-        if(before?.value === "(" && after?.value === ")") {
-          checkLayout(node, before, after);
+        const parens = enclosingParens(sourceCode, node);
+        if(parens) {
+          checkLayout(node, parens.open, parens.close);
           return;
         }
+        if(parent.type === "ExpressionStatement") return;
 
         // Either parenthesis can remove a statement boundary that relies on ASI.
-        const statement = parent.type === "SequenceExpression" ? parent.parent : parent;
-        const joinsPrevious = statement.type === "ExpressionStatement"
-          && statement.range[0] === node.range[0]
+        const before = sourceCode.getTokenBefore(node);
+        const after = sourceCode.getTokenAfter(node);
+        const joinsPrevious = parent.type === "SequenceExpression"
+          && parent.parent.type === "ExpressionStatement"
+          && parent.parent.range[0] === node.range[0]
           && before
           && before.value !== ";";
         const joinsNext = after && after.loc.start.line > node.loc.end.line && (
@@ -91,13 +90,19 @@ export default defineRule({
           node,
           messageId: "wrap",
           *fix(fixer) {
-            const { line, column } = node.loc.start;
+            // Leave a trailing comment on the previous argument's line.
+            const leading = sourceCode.getCommentsBefore(node).filter((comment) => (
+              before?.value !== ","
+              || comment.loc.start.line !== before.loc.end.line
+              || comment.loc.end.line === node.loc.start.line
+            ));
+            const head = leading[0] ?? node;
+            const { line, column } = head.loc.start;
             const ownLine = indentation(line).length === column;
-            const join = ownLine && before && ["=", "=>", ":"].includes(before.value)
-              && !sourceCode.commentsExistBetween(before, node);
+            const join = ownLine && before && ["=", "=>", ":"].includes(before.value);
             const indent = indentation(join ? before.loc.start.line : line);
-            const start = join ? before.range[1] : node.range[0];
-            yield fixer.replaceTextRange([start, node.range[0]], (join ? " (" : "(") + newline + indent + "  ");
+            const start = join ? before.range[1] : head.range[0];
+            yield fixer.replaceTextRange([start, head.range[0]], (join ? " (" : "(") + newline + indent + "  ");
 
             // A list element moves as a whole. Otherwise only a subexpression that
             // starts on the original line needs its continuation lines shifted.
@@ -109,8 +114,9 @@ export default defineRule({
               ))
             );
             if(moved && !join) {
-              for(const token of sourceCode.getTokens(moved, { includeComments: true })) {
-                if(token.range[0] === node.range[0] || token.type === "JSXText") continue;
+              const tokens = sourceCode.getTokens(moved, { includeComments: true });
+              for(const token of [...leading, ...tokens]) {
+                if(token.range[0] === head.range[0] || token.type === "JSXText") continue;
                 if(token.loc.start.column === indentation(token.loc.start.line).length) {
                   yield fixer.insertTextBefore(token, "  ");
                 }

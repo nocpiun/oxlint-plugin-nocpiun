@@ -122,7 +122,7 @@ if(
 ) return;
 ```
 
-**multiline-ternary** puts `?` and `:` at the start of continuation lines. It indents them by two spaces when the condition follows other code on the same line. If the condition starts its own line, the operators align with it. Chained alternatives share the same indentation. In JSX, a multiline ternary starts on the line after `{` and ends on the line before `}`. Single-line ternaries stay on one line. In TypeScript conditional types, the rule moves a trailing operator to the next line without splitting inline branches.
+**multiline-ternary** puts `?` and `:` at the start of continuation lines. It indents them by two spaces when the condition follows other code on the same line. If the condition starts its own line, the operators align with it, even when a block comment precedes the condition. Chained alternatives share the same indentation. In JSX, a multiline ternary starts on the line after `{` and ends on the line before `}`. Single-line ternaries stay on one line. In TypeScript conditional types, the rule moves a trailing operator to the next line without splitting inline branches.
 
 ```tsx
 {
@@ -136,7 +136,7 @@ if(
 
 **multiline-ternary-parens** wraps the whole ternary when any part spans multiple lines. The condition starts one level deeper on the next line, and the closing parenthesis starts its own line. Directly nested branches share the outer pair. Single-line ternaries, JSX expression containers and TypeScript conditional types are exempt.
 
-A sole argument can use the call's parentheses. Array elements and arguments in calls with multiple arguments need their own pair.
+Parentheses are optional when the ternary is a standalone statement. A sole argument can use the call's parentheses. Array elements and arguments in calls with multiple arguments need their own pair. When adding parentheses, the fixer keeps leading comments inside the pair.
 
 ```ts
 const label = (
@@ -153,11 +153,18 @@ setValue(
   : "no"
 );
 
-setField(key, (
-  ready
-  ? "yes"
-  : "no"
-));
+setField(
+  key,
+  (
+    /* cache */ ready
+    ? first
+    : last
+  )
+);
+
+ready
+? accept()
+: reject();
 ```
 
 The two ternary rules can be disabled independently. When both parentheses and operator placement need fixing, run Oxlint again to check for remaining issues.

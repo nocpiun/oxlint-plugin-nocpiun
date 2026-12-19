@@ -31,6 +31,7 @@ test.each([true, false])("preserve valid ternaries and nested types (standalone 
 
 test.each([
   ["JSX conditions after leading comments", "comments.tsx", "comments.fixed.tsx"],
+  ["commented arguments and nested branches", "arguments.ts", "arguments.fixed.ts"],
   ["conditional type operators", "types.ts", "types.fixed.ts"]
 ])("align %s in one pass without Stylistic", (_, input, output) => {
   const fixture = project({ [input]: sample(input) }, rules, true);

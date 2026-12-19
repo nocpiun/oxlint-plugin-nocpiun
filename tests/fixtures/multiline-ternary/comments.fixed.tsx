@@ -12,5 +12,10 @@ export const view = (
       ? "Yes"
       : "No"
     }
+    {
+      /* cache */ ready
+      ? <span>Yes</span>
+      : <span>No</span>
+    }
   </div>
 );

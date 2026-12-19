@@ -7,6 +7,7 @@ const code = "nocpiun(multiline-ternary-parens)";
 
 test.each([
   ["values", 7],
+  ["arguments", 8],
   ["lists", 5]
 ])("wrap multiline ternaries in %s once and preserve nested branches", (name, count) => {
   const file = `${name}.ts`;
@@ -18,6 +19,14 @@ test.each([
   expect(fixture.read(file)).toBe(expected);
   expect(fixture.lint("--fix")).toEqual([]);
   expect(fixture.read(file)).toBe(expected);
+});
+
+test.each([true, false])("allow standalone ternary statements with or without parentheses (standalone = %s)", (standalone) => {
+  const file = "statements.ts";
+  const fixture = project({ [file]: sample(file) }, standalone ? rules : {}, standalone);
+  expect(fixture.lint()).toEqual([]);
+  expect(fixture.lint("--fix")).toEqual([]);
+  expect(fixture.read(file)).toBe(sample(file));
 });
 
 test("keep inline expressions, conditional types, sole arguments and JSX containers intact", () => {
@@ -42,7 +51,7 @@ test("wrap a ternary when only its branch spans lines", () => {
 });
 
 test.each([
-  ["unsafe.js", 5],
+  ["unsafe.js", 4],
   ["following.js", 1]
 ])("report without joining adjacent statements in %s", (file, count) => {
   const fixture = project({ [file]: sample(file) }, rules, true);
@@ -59,14 +68,19 @@ test("let the preset insert a semicolon before wrapping the ternary", () => {
   expect(fixture.lint()).toEqual([]);
 });
 
-test.each([true, false])("indent the line before a leading block comment (standalone = %s)", (standalone) => {
+test.each([true, false])("align leading comments and conditions (standalone = %s)", (standalone) => {
   const fixture = project({ "comments.ts": sample("comments.ts") }, standalone ? rules : {}, standalone);
   const issues = fixture.lint().filter((issue) => issue.rule !== "@stylistic(indent)");
   expect(issues).toEqual([
     expect.objectContaining({ rule: code, line: 2 }),
-    expect.objectContaining({ rule: code, line: 9 })
+    expect.objectContaining({ rule: code, line: 9 }),
+    expect.objectContaining({ rule: code, line: 16 }),
+    expect.objectContaining({ rule: code, line: 23 }),
+    expect.objectContaining({ rule: code, line: 29 })
   ]);
   fixture.lint("--fix");
+  // Stylistic can align a separate comment with the condition's original indentation.
+  if(!standalone) fixture.lint("--fix");
   expect(fixture.read("comments.ts")).toBe(sample("comments.fixed.ts"));
   expect(fixture.lint()).toEqual([]);
 });
