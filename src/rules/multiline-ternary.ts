@@ -99,7 +99,8 @@ export default defineRule({
       const first = sourceCode.getFirstToken(node)!;
       const base = indentation(first);
       let indent = !isType && startsLine(first) ? base : base + "  ";
-      const outer = indents.get(node.parent);
+      // Nested types can share a line with the outer condition, so use their actual line indentation.
+      const outer = isType ? undefined : indents.get(node.parent);
       if(node.parent.type === "JSXExpressionContainer") {
         const open = sourceCode.getFirstToken(node.parent)!;
         const close = sourceCode.getLastToken(node.parent)!;
@@ -113,7 +114,7 @@ export default defineRule({
         startLine(close, braceIndent);
       } else if(outer !== undefined) {
         const before = sourceCode.getTokenBefore(node)?.value;
-        if(before === ":") indent = isType ? outer + "  " : outer;
+        if(before === ":") indent = outer;
         if(before === "?") indent = outer + "  ";
       }
       indents.set(node, indent);

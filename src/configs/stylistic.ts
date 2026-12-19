@@ -3,8 +3,8 @@ import type { DummyRuleMap } from "oxlint";
 export const stylisticRules: DummyRuleMap = {
   "@stylistic/indent": ["error", 2, {
     SwitchCase: 1,
-    // JSX closers and multiline ternaries have dedicated alignment rules.
-    ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression", "TSConditionalType"]
+    // Keep conditional type branches checked even when a comment separates them from the operator.
+    ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression"]
   }],
   "@stylistic/semi": ["error", "always"],
   "@stylistic/quotes": ["error", "double", {

@@ -24,21 +24,40 @@ test("separate JSX braces even when the operators already align and leave inline
   expect(fixture.lint()).toEqual([]);
 });
 
-test("preserve inline ternaries, aligned chains and branches with unrelated delimiters", () => {
-  const fixture = project({ "valid.ts": sample("valid.ts") }, rules, true);
+test.each([true, false])("preserve valid ternaries and nested types (standalone = %s)", (standalone) => {
+  const fixture = project({ "valid.ts": sample("valid.ts") }, standalone ? rules : {}, standalone);
   expect(fixture.lint()).toEqual([]);
 });
 
 test.each([
-  ["JSX conditions after leading comments", "comments.tsx", "comments.fixed.tsx", true],
-  ["conditional type operators without Stylistic", "types.ts", "types.fixed.ts", true],
-  ["conditional type operators with Stylistic", "types.ts", "types.fixed.ts", false]
-])("align %s in one pass", (_, input, output, standalone) => {
-  const fixture = project({ [input]: sample(input) }, standalone ? rules : {}, standalone);
+  ["JSX conditions after leading comments", "comments.tsx", "comments.fixed.tsx"],
+  ["conditional type operators", "types.ts", "types.fixed.ts"]
+])("align %s in one pass without Stylistic", (_, input, output) => {
+  const fixture = project({ [input]: sample(input) }, rules, true);
   fixture.lint("--fix");
   expect(fixture.read(input)).toBe(sample(output));
   expect(fixture.lint("--fix")).toEqual([]);
   expect(fixture.read(input)).toBe(sample(output));
+});
+
+test("resolve overlapping conditional type fixes with Stylistic in at most two passes", () => {
+  const fixture = project({ "types.ts": sample("types.ts") }, {});
+  fixture.lint("--fix");
+  fixture.lint("--fix");
+  expect(fixture.read("types.ts")).toBe(sample("types.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
+
+test.each(["error", "off"])("check indentation after a type branch comment with multiline-ternary set to %s", (severity) => {
+  const fixture = project({ "type-comment.ts": sample("type-comment.ts") }, {
+    rules: { "nocpiun/multiline-ternary": severity }
+  });
+  expect(fixture.lint()).toEqual([
+    expect.objectContaining({ rule: "@stylistic(indent)", line: 3 })
+  ]);
+  fixture.lint("--fix");
+  expect(fixture.read("type-comment.ts")).toBe(sample("type-comment.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
 });
 
 test("preserve comments, CRLF and multiline text in nested branches", () => {
