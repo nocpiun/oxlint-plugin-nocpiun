@@ -185,7 +185,7 @@ ready
 : reject();
 ```
 
-**multiline-type-parens** wraps multiline TypeScript union and intersection expressions in parentheses. It handles expressions such as `A | B`, `A & B`, and `A | B & C` in type aliases, properties, parameters, return types, and nested type positions. Single-line expressions and already parenthesized expressions are unchanged. Expressions containing comments are reported without an automatic fix.
+**multiline-type-parens** wraps multiline TypeScript union and intersection expressions in parentheses. It handles expressions such as `A | B`, `A & B`, and `A | B & C` in type aliases, properties, parameters, return types, and nested type positions. Type expressions inside generic arguments such as `Promise<A | B>` are excluded. Single-line expressions and already parenthesized expressions are unchanged. Expressions containing comments are reported without an automatic fix.
 
 ```ts
 export type Value = (

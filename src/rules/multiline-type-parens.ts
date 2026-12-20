@@ -7,6 +7,14 @@ function isTypeOperator(node: ESTree.Node): node is TypeOperator {
   return node.type === "TSUnionType" || node.type === "TSIntersectionType";
 }
 
+function isInsideTypeArguments(node: ESTree.Node) {
+  for(let parent = node.parent; parent; parent = parent.parent) {
+    if(parent.type === "TSTypeParameterInstantiation") return true;
+    if(parent.type === "Program") return false;
+  }
+  return false;
+}
+
 function indentation(lines: string[], line: number) {
   return lines[line - 1].match(/^[ \t]*/)?.[0] ?? "";
 }
@@ -28,6 +36,7 @@ export default defineRule({
 
     function check(node: TypeOperator) {
       if(node.loc.start.line === node.loc.end.line) return;
+      if(isInsideTypeArguments(node)) return;
       if(node.parent && isTypeOperator(node.parent)) return;
 
       const first = sourceCode.getFirstToken(node);

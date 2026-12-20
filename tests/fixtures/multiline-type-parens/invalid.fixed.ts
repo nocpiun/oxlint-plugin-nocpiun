@@ -16,11 +16,6 @@ export type Config = {
   );
 };
 
-export type PromiseStatus = Promise<(
-  "ready"
-  | "pending"
-)>;
-
 export type Intersection = (
   "a"
   & "b"

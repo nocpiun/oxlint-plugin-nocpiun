@@ -13,7 +13,6 @@ test("wrap multiline union and intersection expressions", () => {
     "nocpiun(multiline-type-parens)",
     "nocpiun(multiline-type-parens)",
     "nocpiun(multiline-type-parens)",
-    "nocpiun(multiline-type-parens)",
     "nocpiun(multiline-type-parens)"
   ]);
 
