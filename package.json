@@ -48,7 +48,7 @@
   },
   "peerDependencies": {
     "oxlint": "^1.78.0",
-    "tailwindcss": "^4.1.17"
+    "tailwindcss": "^4"
   },
   "peerDependenciesMeta": {
     "tailwindcss": {
