@@ -38,10 +38,24 @@ Run `npx oxlint .` to check the project or `npx oxlint --fix .` to apply fixes. 
 | `react` | `false` | Enables the browser environment and checks React, JSX, and Hooks. |
 | `nextjs` | `false` | Enables Next.js and React rules and both the browser and Node.js environments. Set `node: true` separately to enforce Node.js import rules. |
 | `a11y` | Follows React | Set to `false` to disable JSX accessibility checks in React projects. |
+| `tailwind` | `false` | Enables the Tailwind class-order rule. |
+| `tailwindEntrypoint` | `undefined` | Optional Tailwind v4 CSS entrypoint used to identify unknown classes. It does not enable the rule. |
 
 Project-specific `rules` take precedence over the preset. The configuration also accepts additional `ignorePatterns`, `overrides`, `plugins`, and `jsPlugins`, along with `env` and `settings`.
 
 The preset ignores `node_modules/`, `dist/`, and `build/` at any depth. React projects also ignore `components/ui/`. Next.js projects additionally ignore `.next/` and `.vinext/`.
+
+For a Tailwind CSS v4 project, set `tailwind: true`. Pass the CSS file that imports Tailwind when you want the rule to distinguish unknown classes from Tailwind classes.
+
+```ts
+import nocpiun from "oxlint-plugin-nocpiun/config";
+
+export default nocpiun({
+  nextjs: true,
+  tailwind: true,
+  tailwindEntrypoint: "src/app/globals.css"
+});
+```
 
 Oxlint's default `correctness` category is disabled and rules are selected individually. The shared defaults allow explicit `any`. In React projects, `react/display-name` is off and `react/no-children-prop` is on.
 
@@ -203,6 +217,48 @@ The preset resolves plugin paths automatically. Built-in rules use Oxlint's nati
 | `eslint-js` | The preset loads `oxlint-plugin-eslint` when project rules or overrides reference a rule such as `eslint-js/no-restricted-syntax`. |
 
 `eslint-plugin-react` provides `react/function-component-definition`, which can require function declarations, but it does not express this rule's exported-only and wrapper boundaries. It also has no rule that bans every React class component. `react/prefer-stateless-function` only covers classes that could be stateless, so it is not an equivalent replacement.
+
+### Tailwind rules
+
+The preset enables `nocpiun/tailwind-class-order` at error severity. Its default order covers common Tailwind utility groups. Project-specific `rules` can replace that order with the sequence your project uses.
+
+```ts
+export default nocpiun({
+  tailwind: true,
+  tailwindEntrypoint: "src/styles.css",
+  rules: {
+    "nocpiun/tailwind-class-order": ["error", {
+      order: [
+        "container",
+        "flex",
+        "grid",
+        "h-*",
+        "w-*",
+        "bg-*",
+        "p-*",
+        "text-*"
+      ],
+      variantOrder: [
+        "parent", "sibling", "base", "structural",
+        "dark", "state", "attribute", "responsive"
+      ],
+      arbitraryVariantClassPosition: "end",
+      unknownClassPosition: "end"
+    }]
+  }
+});
+```
+
+The `order` array is read from left to right. An entry without `*` matches one exact class. An entry with `*` matches the rest of that class family. For example, `h-*` matches `h-1` and `h-screen`. Patterns without a variant prefix also match variants such as `hover:bg-sky-700` by their base utility. Classes in the same utility family use `variantOrder` after the utility order. Nested variants are compared after their shared prefix, so `dark:hover:w-1` comes before `dark:sm:w-1` when state variants precede responsive variants. Arbitrary variants such as `[&_svg]:w-72` can be moved independently.
+
+| Option | Values | Default | Description |
+| --- | --- | --- | --- |
+| `order` | Array of strings | Preset default | Defines the class-order patterns from first to last. |
+| `variantOrder` | Variant category array | `parent`, `sibling`, `base`, `structural`, `dark`, `state`, `attribute`, `responsive` | Defines the order of non-arbitrary variant categories within one utility family. Unlisted variants follow the configured categories and keep their relative order. |
+| `arbitraryVariantClassPosition` | `start`, `end`, `preserve` | `end` | Moves arbitrary variants such as `[&_svg]:w-72` to the start or end, or keeps them in place. |
+| `unknownClassPosition` | `start`, `end`, `preserve` | `end` | Moves classes that Tailwind cannot identify to the start or end, or keeps them in place. |
+
+Classes that are not in `order` and are recognized by Tailwind are left in their existing slots. Arbitrary variants follow `arbitraryVariantClassPosition`. Without `tailwindEntrypoint`, unknown-class positioning is skipped because the rule cannot distinguish an omitted Tailwind utility from a custom class.
 
 ## Development
 
