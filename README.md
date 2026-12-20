@@ -86,12 +86,13 @@ export default nocpiun({
 
 ## Custom rules
 
-These rules cover JSX spacing, inline prop types, multiline conditions, and ternary expressions.
+These rules cover JSX spacing, inline prop types, React component declarations, multiline conditions, and ternary expressions.
 
 | Rule | Default severity | Enabled when |
 | --- | --- | --- |
 | `nocpiun/jsx-self-closing-spacing` | error | React and stylistic rules are enabled |
 | `nocpiun/prefer-inline-component-props` | warn | React and TypeScript rules are enabled |
+| `nocpiun/prefer-function-component` | error | React rules are enabled |
 | `nocpiun/multiline-condition` | warn | Stylistic rules are enabled |
 | `nocpiun/multiline-ternary` | error | Stylistic rules are enabled |
 | `nocpiun/multiline-ternary-parens` | error | Stylistic rules are enabled |
@@ -107,6 +108,8 @@ export function Card({ title }: { title: string }) {
   return <h2>{title}</h2>;
 }
 ```
+
+**prefer-function-component** requires directly exported React components to use function declarations. It reports exported arrow functions, function expressions, and React class components, including class expressions assigned to exported variables. Components wrapped in a call such as `memo(...)` are left alone because the exported value is the wrapper. Unexported components are also left alone.
 
 **multiline-condition** checks `if` conditions that use `&&` or `||`. If the condition already spans multiple lines or its closing parenthesis falls past column `maxLength`, the rule puts each logical operator at the start of a continuation line. It preserves explicit grouping with parentheses. If the condition contains comments, the rule reports violations without applying a fix.
 
@@ -177,6 +180,7 @@ To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
   "rules": {
     "nocpiun/jsx-self-closing-spacing": "error",
     "nocpiun/prefer-inline-component-props": "warn",
+    "nocpiun/prefer-function-component": "error",
     "nocpiun/multiline-condition": "warn",
     "nocpiun/multiline-ternary": "error",
     "nocpiun/multiline-ternary-parens": "error"
@@ -197,6 +201,8 @@ The preset resolves plugin paths automatically. Built-in rules use Oxlint's nati
 | `react-js` | `eslint-plugin-react` checks JSX closing bracket placement and props destructuring. |
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` is available in React projects. Its rules are off by default. |
 | `eslint-js` | The preset loads `oxlint-plugin-eslint` when project rules or overrides reference a rule such as `eslint-js/no-restricted-syntax`. |
+
+`eslint-plugin-react` provides `react/function-component-definition`, which can require function declarations, but it does not express this rule's exported-only and wrapper boundaries. It also has no rule that bans every React class component. `react/prefer-stateless-function` only covers classes that could be stateless, so it is not an equivalent replacement.
 
 ## Development
 

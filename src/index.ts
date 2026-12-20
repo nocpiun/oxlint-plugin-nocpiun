@@ -4,6 +4,7 @@ import preferInlineComponentProps from "./rules/prefer-inline-component-props.js
 import multilineCondition from "./rules/multiline-condition.js";
 import multilineTernary from "./rules/multiline-ternary.js";
 import multilineTernaryParens from "./rules/multiline-ternary-parens.js";
+import preferFunctionComponent from "./rules/prefer-function-component.js";
 
 export default definePlugin({
   meta: { name: "nocpiun" },
@@ -12,6 +13,7 @@ export default definePlugin({
     "prefer-inline-component-props": preferInlineComponentProps,
     "multiline-condition": multilineCondition,
     "multiline-ternary": multilineTernary,
-    "multiline-ternary-parens": multilineTernaryParens
+    "multiline-ternary-parens": multilineTernaryParens,
+    "prefer-function-component": preferFunctionComponent
   }
 });

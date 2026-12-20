@@ -24,6 +24,7 @@ export const reactRules: DummyRuleMap = {
   "react/jsx-pascal-case": "error",
   "react/function-component-definition": "off",
   "react-js/jsx-uses-vars": "error",
+  "nocpiun/prefer-function-component": "error",
   "react-js/no-deprecated": "error",
   "react-js/prop-types": "error",
   "react-js/require-render-return": "error",
