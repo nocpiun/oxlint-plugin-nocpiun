@@ -86,13 +86,15 @@ export default nocpiun({
 
 ## Custom rules
 
-These three rules cover my preferences for JSX spacing, inline prop types, and multiline conditions.
+These rules cover JSX spacing, inline prop types, multiline conditions, and ternary expressions.
 
 | Rule | Default severity | Enabled when |
 | --- | --- | --- |
 | `nocpiun/jsx-self-closing-spacing` | error | React and stylistic rules are enabled |
 | `nocpiun/prefer-inline-component-props` | warn | React and TypeScript rules are enabled |
 | `nocpiun/multiline-condition` | warn | Stylistic rules are enabled |
+| `nocpiun/multiline-ternary` | error | Stylistic rules are enabled |
+| `nocpiun/multiline-ternary-parens` | error | Stylistic rules are enabled |
 
 **jsx-self-closing-spacing** requires one space before `/>` on tags without props, as in `<Spinner />`. On tags with props, place `/>` directly after the last prop, as in `<Input disabled/>` or `<Button {...props}/>`. The same rule applies to single-line and multiline tags. It preserves the newline after a line comment.
 
@@ -120,6 +122,53 @@ if(
 ) return;
 ```
 
+**multiline-ternary** puts `?` and `:` at the start of continuation lines. It indents them by two spaces when the condition follows other code on the same line. If the condition starts its own line, the operators align with it, even when a block comment precedes the condition. Chained alternatives share the same indentation. In JSX, a multiline ternary starts on the line after `{` and ends on the line before `}`. Single-line ternaries stay on one line. In TypeScript conditional types, the rule moves a trailing operator to the next line without splitting inline branches.
+
+```tsx
+{
+  loading
+  ? <Spinner />
+  : isOidc
+  ? <OidcLogin />
+  : <PasswordLogin />
+}
+```
+
+**multiline-ternary-parens** wraps the whole ternary when any part spans multiple lines. The condition starts one level deeper on the next line, and the closing parenthesis starts its own line. Directly nested branches share the outer pair. Single-line ternaries, JSX expression containers and TypeScript conditional types are exempt.
+
+Parentheses are optional when the ternary is a standalone statement. A sole argument can use the call's parentheses. Array elements and arguments in calls with multiple arguments need their own pair. When adding parentheses, the fixer keeps leading comments inside the pair.
+
+```ts
+const label = (
+  pending
+  ? "loading"
+  : ready
+  ? "ready"
+  : "idle"
+);
+
+setValue(
+  ready
+  ? "yes"
+  : "no"
+);
+
+setField(
+  key,
+  (
+    /* cache */ ready
+    ? first
+    : last
+  )
+);
+
+ready
+? accept()
+: reject();
+```
+
+The two ternary rules can be disabled independently. When both parentheses and operator placement need fixing, run Oxlint again to check for remaining issues.
+
 To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
 
 ```json
@@ -128,7 +177,9 @@ To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
   "rules": {
     "nocpiun/jsx-self-closing-spacing": "error",
     "nocpiun/prefer-inline-component-props": "warn",
-    "nocpiun/multiline-condition": "warn"
+    "nocpiun/multiline-condition": "warn",
+    "nocpiun/multiline-ternary": "error",
+    "nocpiun/multiline-ternary-parens": "error"
   }
 }
 ```

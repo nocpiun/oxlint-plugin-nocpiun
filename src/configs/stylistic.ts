@@ -3,7 +3,7 @@ import type { DummyRuleMap } from "oxlint";
 export const stylisticRules: DummyRuleMap = {
   "@stylistic/indent": ["error", 2, {
     SwitchCase: 1,
-    // JSX closers follow the tag column. Ternaries may align with the condition.
+    // Keep conditional type branches checked even when a comment separates them from the operator.
     ignoredNodes: ["JSXClosingElement", "JSXClosingFragment", "ConditionalExpression"]
   }],
   "@stylistic/semi": ["error", "always"],
@@ -33,8 +33,9 @@ export const stylisticRules: DummyRuleMap = {
       "??": "before",
       "|": "before",
       "&": "before",
-      "?": "before",
-      ":": "before",
+      // The ternary rule handles both operators and their indentation in one fix.
+      "?": "ignore",
+      ":": "ignore",
       "+": "before",
       "-": "before",
       "*": "before",
@@ -47,7 +48,8 @@ export const stylisticRules: DummyRuleMap = {
       "=": "before",
     }
   }],
-  "@stylistic/multiline-ternary": ["error", "always-multiline"],
+  "nocpiun/multiline-ternary": "error",
+  "nocpiun/multiline-ternary-parens": "error",
   "antfu/consistent-chaining": ["error", { allowLeadingPropertyAccess: true }],
   "nocpiun/multiline-condition": "warn"
 };
