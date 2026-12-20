@@ -44,8 +44,6 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 ## Rules
 
-The preset includes the following custom rules. Each rule has its own documentation.
-
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
@@ -71,7 +69,7 @@ To register only the custom rules, use the plugin directly.
 
 ## Included external rules
 
-The preset loads these external plugins and configures the listed rules. Rules marked `off` remain available for project overrides.
+The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
