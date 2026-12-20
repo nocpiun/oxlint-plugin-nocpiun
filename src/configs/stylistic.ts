@@ -45,11 +45,12 @@ export const stylisticRules: DummyRuleMap = {
       "<<": "before",
       ">>": "before",
       ">>>": "before",
-      "=": "before",
+      "=": "ignore",
     }
   }],
   "nocpiun/multiline-ternary": "error",
   "nocpiun/multiline-ternary-parens": "error",
+  "nocpiun/multiline-union-type": "error",
   "antfu/consistent-chaining": ["error", { allowLeadingPropertyAccess: true }],
   "nocpiun/multiline-condition": "warn"
 };
