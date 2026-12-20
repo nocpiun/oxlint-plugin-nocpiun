@@ -11,6 +11,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(base.plugins).not.toContain("nextjs");
   expect(base.plugins).toContain("typescript");
   expect(base.jsPlugins.map(({ name }) => name)).toContain("@stylistic");
+  expect(base.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
 
   const next = nocpiun({ nextjs: true, node: true });
   expect(next.plugins).toContain("react");
@@ -26,6 +27,43 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   expect(minimal.overrides).toEqual([]);
+});
+
+test("separates the Tailwind switch from its CSS entrypoint", () => {
+  const entrypointOnly = nocpiun({ tailwindEntrypoint: "src/styles.css" });
+  expect(entrypointOnly.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
+  expect(entrypointOnly.rules["nocpiun/tailwind-class-order"]).toBeUndefined();
+
+  const enabled = nocpiun({ tailwind: true });
+  expect(enabled.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
+  expect(enabled.settings.nocpiun).toBeUndefined();
+  expect(enabled.rules["nocpiun/tailwind-class-order"][0]).toBe("error");
+  expect(enabled.rules["nocpiun/tailwind-class-order"][1]).toMatchObject({
+    variantOrder: ["parent", "sibling", "base", "structural", "dark", "state", "attribute", "responsive"],
+    arbitraryVariantClassPosition: "end",
+    unknownClassPosition: "end"
+  });
+
+  const configured = nocpiun({ tailwind: true, tailwindEntrypoint: "src/styles.css" });
+  expect(configured.settings.nocpiun).toEqual({ tailwindEntrypoint: "src/styles.css" });
+  expect(configured.rules["nocpiun/tailwind-class-order"][0]).toBe("error");
+
+  const customized = nocpiun({
+    tailwind: true,
+    tailwindEntrypoint: "src/styles.css",
+    settings: { nocpiun: { customSetting: true } },
+    rules: { "nocpiun/tailwind-class-order": ["warn", {
+      order: ["flex", "h-*", "w-*"],
+      unknownClassPosition: "start"
+    }] }
+  });
+  expect(customized.settings.nocpiun).toEqual({
+    customSetting: true,
+    tailwindEntrypoint: "src/styles.css"
+  });
+  expect(customized.rules["nocpiun/tailwind-class-order"]).toEqual([
+    "warn", { order: ["flex", "h-*", "w-*"], unknownClassPosition: "start" }
+  ]);
 });
 
 test("shared config enforces import ordering, styling, chaining and node rules", () => {
