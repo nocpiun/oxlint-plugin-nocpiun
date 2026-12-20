@@ -4,7 +4,6 @@
 /oxlint.config.ts
 /tsconfig.json
 /AGENTS.md
-/CLAUDE.md
 
 *.tsbuildinfo
 *.tgz
