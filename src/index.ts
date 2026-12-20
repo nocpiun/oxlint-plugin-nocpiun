@@ -4,6 +4,7 @@ import preferInlineComponentProps from "./rules/prefer-inline-component-props.js
 import multilineCondition from "./rules/multiline-condition.js";
 import multilineTernary from "./rules/multiline-ternary.js";
 import multilineTernaryParens from "./rules/multiline-ternary-parens.js";
+import preferFunctionComponent from "./rules/prefer-function-component.js";
 import tailwindClassOrder from "./rules/tailwind-class-order.js";
 
 export default definePlugin({
@@ -14,6 +15,7 @@ export default definePlugin({
     "multiline-condition": multilineCondition,
     "multiline-ternary": multilineTernary,
     "multiline-ternary-parens": multilineTernaryParens,
+    "prefer-function-component": preferFunctionComponent,
     "tailwind-class-order": tailwindClassOrder
   }
 });
