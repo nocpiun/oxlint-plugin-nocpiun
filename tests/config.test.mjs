@@ -12,6 +12,8 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(base.plugins).toContain("typescript");
   expect(base.jsPlugins.map(({ name }) => name)).toContain("@stylistic");
   expect(base.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
+  expect(base.rules["nocpiun/multiline-type-parens"]).toBe("error");
+  expect(base.rules["@stylistic/operator-linebreak"][2].overrides["="]).toBe("ignore");
 
   const next = nocpiun({ nextjs: true, node: true });
   expect(next.plugins).toContain("react");
@@ -86,7 +88,9 @@ test("allow single quotes and backticks when they avoid escaping double quotes",
 });
 
 test("put union separators at the start of continuation lines", () => {
-  const fixture = project({ "inventory.ts": sample("union.ts") }, {});
+  const fixture = project({ "inventory.ts": sample("union.ts") }, {
+    rules: { "nocpiun/multiline-type-parens": "off" }
+  });
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(["@stylistic(operator-linebreak)"]);
 
   fixture.lint("--fix");
