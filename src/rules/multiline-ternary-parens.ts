@@ -1,6 +1,6 @@
-import type { ESTree, Token } from "@oxlint/plugins";
+import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { enclosingParens } from "../utils/ternary.js";
+import { ternaryContext } from "../utils/ternary.js";
 
 // These tokens can continue a parenthesized expression across a line break.
 const continuationTokens = new Set(["(", "[", "+", "-", "<", "*"]);
@@ -23,7 +23,11 @@ export default defineRule({
       return sourceCode.lines[line - 1].match(/^[ \t]*/)![0];
     }
 
-    function checkLayout(node: ESTree.ConditionalExpression, open: Token, close: Token) {
+    function checkLayout(
+      node: ESTree.ConditionalExpression,
+      context: ReturnType<typeof ternaryContext>
+    ) {
+      const { open, close } = context.enclosingParens!;
       const first = sourceCode.getTokenAfter(open, { includeComments: true })!;
       const last = sourceCode.getTokenBefore(close, { includeComments: true })!;
       const indent = indentation(open.loc.start.line);
@@ -31,7 +35,7 @@ export default defineRule({
       const breakAfter = first.loc.start.line === open.loc.end.line;
       const breakBefore = last.loc.end.line === close.loc.start.line;
       // Only change the whitespace before the first comment or token on each line.
-      const misaligned = [...sourceCode.getCommentsBefore(node), node].filter((part) => {
+      const misaligned = [...context.leadingComments, context.firstToken].filter((part) => {
         const { line, column } = part.loc.start;
         const current = indentation(line);
         return column === current.length && current !== inner;
@@ -61,16 +65,18 @@ export default defineRule({
         if(parent.type === "JSXExpressionContainer") return;
         if(parent.type === "ConditionalExpression" && parent.test !== node) return;
 
-        const parens = enclosingParens(sourceCode, node);
-        if(parens) {
-          checkLayout(node, parens.open, parens.close);
+        const context = ternaryContext(sourceCode, node);
+        if(context.enclosingParens) {
+          checkLayout(node, context);
           return;
         }
         if(parent.type === "ExpressionStatement") return;
 
         // Either parenthesis can remove a statement boundary that relies on ASI.
-        const before = sourceCode.getTokenBefore(node);
-        const after = sourceCode.getTokenAfter(node);
+        const { before, after } = {
+          before: context.previousToken,
+          after: context.nextToken
+        };
         const joinsPrevious = parent.type === "SequenceExpression"
           && parent.parent.type === "ExpressionStatement"
           && parent.parent.range[0] === node.range[0]
@@ -91,18 +97,30 @@ export default defineRule({
           messageId: "wrap",
           *fix(fixer) {
             // Leave a trailing comment on the previous argument's line.
-            const leading = sourceCode.getCommentsBefore(node).filter((comment) => (
-              before?.value !== ","
-              || comment.loc.start.line !== before.loc.end.line
-              || comment.loc.end.line === node.loc.start.line
-            ));
-            const head = leading[0] ?? node;
-            const { line, column } = head.loc.start;
-            const ownLine = indentation(line).length === column;
+            const leading = context.leadingComments;
+            const head = leading[0] ?? context.firstToken;
+            const { line } = head.loc.start;
+            const ownLine = context.startsOnOwnLine;
             const join = ownLine && before && ["=", "=>", ":"].includes(before.value);
             const indent = indentation(join ? before.loc.start.line : line);
             const start = join ? before.range[1] : head.range[0];
             yield fixer.replaceTextRange([start, head.range[0]], (join ? " (" : "(") + newline + indent + "  ");
+
+            const inner = indent + "  ";
+            const adjustedLines = new Set<number>();
+            for(const part of [...leading, context.firstToken]) {
+              const partLine = part.loc.start.line;
+              if(adjustedLines.has(partLine)) continue;
+              if(partLine === head.loc.start.line) continue;
+              const prefix = sourceCode.lines[partLine - 1].match(/^[ 	]*/)?.[0] ?? "";
+              if(part.loc.start.column !== prefix.length) continue;
+              if(prefix === inner) continue;
+              adjustedLines.add(partLine);
+              yield fixer.replaceTextRange([
+                part.range[0] - part.loc.start.column,
+                part.range[0]
+              ], inner);
+            }
 
             // A list element moves as a whole. Otherwise only a subexpression that
             // starts on the original line needs its continuation lines shifted.
@@ -115,8 +133,10 @@ export default defineRule({
             );
             if(moved && !join) {
               const tokens = sourceCode.getTokens(moved, { includeComments: true });
-              for(const token of [...leading, ...tokens]) {
-                if(token.range[0] === head.range[0] || token.type === "JSXText") continue;
+              for(const token of tokens) {
+                if(adjustedLines.has(token.loc.start.line)) continue;
+                if(token.range[0] === head.range[0]) continue;
+                if(token.type === "JSXText") continue;
                 if(token.loc.start.column === indentation(token.loc.start.line).length) {
                   yield fixer.insertTextBefore(token, "  ");
                 }

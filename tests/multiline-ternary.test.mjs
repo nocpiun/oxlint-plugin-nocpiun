@@ -80,3 +80,11 @@ test("leave ternaries alone when stylistic rules are disabled", () => {
   const fixture = project({ "login.tsx": sample("unindented.tsx") }, { react: true, stylistic: false });
   expect(fixture.lint()).toEqual([]);
 });
+
+test("preserve already-aligned sole arguments with leading comments", () => {
+  const fixture = project({ "review.ts": sample("review.ts") }, rules, true);
+  expect(fixture.lint()).toEqual([]);
+  fixture.lint("--fix");
+  expect(fixture.read("review.ts")).toBe(sample("review.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});

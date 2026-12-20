@@ -1,6 +1,6 @@
 import type { ESTree, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { enclosingParens } from "../utils/ternary.js";
+import { ternaryContext } from "../utils/ternary.js";
 
 type Ternary = ESTree.ConditionalExpression | ESTree.TSConditionalType;
 
@@ -97,18 +97,27 @@ export default defineRule({
       const alternate = isType ? node.falseType : node.alternate;
       const question = sourceCode.getFirstTokenBetween(test, consequent, (token) => token.value === "?")!;
       const colon = sourceCode.getFirstTokenBetween(consequent, alternate, (token) => token.value === ":")!;
-      const first = sourceCode.getFirstToken(node)!;
-      const before = sourceCode.getTokenBefore(node);
-      // Ignore leading comments when checking for code on the condition's line.
-      const ownLine = !isType && before?.loc.end.line !== first.loc.start.line;
+      const context = isType ? undefined : ternaryContext(sourceCode, node);
+      const first = context?.firstToken ?? sourceCode.getFirstToken(node)!;
+      const before = context?.previousToken ?? sourceCode.getTokenBefore(first);
+      const ownLine = !isType && context!.startsOnOwnLine;
+      // Read the pending edit map so nested branches use the destination line.
       const base = indentation(first);
       let indent = ownLine ? base : base + "  ";
       if(
         !isType
+        && ownLine
         && before?.value === "("
-        && sourceCode.commentsExistBetween(before, first)
-        && enclosingParens(sourceCode, node)
-      ) indent = indentation(before) + "  ";
+        && context?.enclosingParens
+        && context.leadingComments.length
+      ) {
+        // The wrapper rule owns the indentation of a commented condition. Use
+        // the established inner indentation when the branch operators already
+        // use it, while preserving a deliberately deeper argument indentation.
+        const inner = indentation(before) + "  ";
+        const operatorIndent = indentation(question);
+        indent = operatorIndent === inner ? inner : base || inner;
+      }
       // Nested types can share a line with the outer condition, so use their actual line indentation.
       const outer = isType ? undefined : indents.get(node.parent);
       if(node.parent.type === "JSXExpressionContainer") {
@@ -116,15 +125,33 @@ export default defineRule({
         const close = sourceCode.getLastToken(node.parent)!;
         const braceIndent = indentation(open);
         indent = braceIndent + "  ";
-        const condition = sourceCode.getTokenAfter(open)!;
-        const leading = [...sourceCode.getCommentsBefore(condition), condition];
-        for(const token of leading) {
-          if(token === leading[0] || startsLine(token)) startLine(token, indent);
+        const condition = context?.firstToken ?? sourceCode.getTokenAfter(open)!;
+        const jsxLeading: (Token | ESTree.Comment)[] = [];
+        let next = sourceCode.getTokenAfter(open, { includeComments: true });
+        while(next && next.range[1] <= condition.range[0]) {
+          if(next.type === "Line" || next.type === "Block") jsxLeading.push(next as ESTree.Comment);
+          next = sourceCode.getTokenAfter(next, { includeComments: true });
+        }
+        const firstOnLine = new Map<number, Token | ESTree.Comment>();
+        for(const token of [...jsxLeading, condition]) {
+          firstOnLine.set(token.loc.start.line, firstOnLine.get(token.loc.start.line) ?? token);
+        }
+        for(const token of firstOnLine.values()) {
+          // Comments are not returned as the previous token in every JSX
+          // parser context. Replace the whitespace after the opening brace
+          // directly when the comment shares that line with the brace.
+          const isComment = token.type === "Line" || token.type === "Block";
+          if(isComment && token.loc.start.line === open.loc.end.line) {
+            edits.set(open.range[1], { end: token.range[0], text: newline + indent });
+            continue;
+          }
+          startLine(token, indent);
         }
         startLine(close, braceIndent);
       } else if(outer !== undefined) {
         if(before?.value === ":") indent = outer;
         if(before?.value === "?") indent = outer + "  ";
+        if(before?.value === "(") indent = outer + "  ";
       }
       indents.set(node, indent);
 

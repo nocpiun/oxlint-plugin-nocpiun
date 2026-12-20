@@ -91,3 +91,11 @@ test("allow opting out of parentheses independently of operator alignment", () =
   });
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(["nocpiun(multiline-ternary)"]);
 });
+
+test("indent a commented condition when adding parentheses after an assignment", () => {
+  const fixture = project({ "review.ts": sample("review.ts") }, rules, true);
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual([code]);
+  fixture.lint("--fix");
+  expect(fixture.read("review.ts")).toBe(sample("review.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
