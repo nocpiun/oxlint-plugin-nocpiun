@@ -100,7 +100,7 @@ export default nocpiun({
 
 ## Custom rules
 
-These rules cover JSX spacing, inline prop types, React component declarations, multiline conditions, and ternary expressions.
+These rules cover JSX spacing, inline prop types, React component declarations, multiline conditions, ternary expressions, and multiline union types.
 
 | Rule | Default severity | Enabled when |
 | --- | --- | --- |
@@ -110,6 +110,7 @@ These rules cover JSX spacing, inline prop types, React component declarations, 
 | `nocpiun/multiline-condition` | warn | Stylistic rules are enabled |
 | `nocpiun/multiline-ternary` | error | Stylistic rules are enabled |
 | `nocpiun/multiline-ternary-parens` | error | Stylistic rules are enabled |
+| `nocpiun/multiline-union-type` | error | Stylistic rules are enabled |
 
 **jsx-self-closing-spacing** requires one space before `/>` on tags without props, as in `<Spinner />`. On tags with props, place `/>` directly after the last prop, as in `<Input disabled/>` or `<Button {...props}/>`. The same rule applies to single-line and multiline tags. It preserves the newline after a line comment.
 
@@ -184,6 +185,18 @@ ready
 : reject();
 ```
 
+**multiline-union-type** wraps a multiline union used directly as the right-hand side of a TypeScript type alias. Each union member stays on its own line, with `|` at the start of continuation lines.
+
+```ts
+export type Status = (
+  "ready"
+  | "pending"
+  | "failed"
+);
+```
+
+Single-line unions, already parenthesized unions, nested generic arguments, intersections, comments, and multiline union members are left unchanged. Expressions containing comments or multiline members are reported without an automatic fix.
+
 The two ternary rules can be disabled independently. When both parentheses and operator placement need fixing, run Oxlint again to check for remaining issues.
 
 To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
@@ -197,7 +210,8 @@ To use just the custom rules, register the plugin directly in `.oxlintrc.json`.
     "nocpiun/prefer-function-component": "error",
     "nocpiun/multiline-condition": "warn",
     "nocpiun/multiline-ternary": "error",
-    "nocpiun/multiline-ternary-parens": "error"
+    "nocpiun/multiline-ternary-parens": "error",
+    "nocpiun/multiline-union-type": "error"
   }
 }
 ```

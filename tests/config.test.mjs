@@ -86,7 +86,9 @@ test("allow single quotes and backticks when they avoid escaping double quotes",
 });
 
 test("put union separators at the start of continuation lines", () => {
-  const fixture = project({ "inventory.ts": sample("union.ts") }, {});
+  const fixture = project({ "inventory.ts": sample("union.ts") }, {
+    rules: { "nocpiun/multiline-union-type": "off" }
+  });
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(["@stylistic(operator-linebreak)"]);
 
   fixture.lint("--fix");
