@@ -5,6 +5,7 @@ import { baseRules, nodeRules } from "./configs/base.js";
 import { nextjsRules } from "./configs/nextjs.js";
 import { accessibilityRules, jsxStyleRules, reactRules } from "./configs/react.js";
 import { stylisticRules, typeStyleRules } from "./configs/stylistic.js";
+import { tailwindRules } from "./configs/tailwind.js";
 import { typescriptRules } from "./configs/typescript.js";
 
 export interface Options extends Pick<OxlintConfig,
@@ -16,6 +17,9 @@ export interface Options extends Pick<OxlintConfig,
   node?: boolean
   stylistic?: boolean
   a11y?: boolean
+  tailwind?: boolean
+  /** Point Tailwind v4 class analysis to its CSS entrypoint. */
+  tailwindEntrypoint?: string
 }
 
 // Resolve from this package even when the consumer uses isolated dependencies.
@@ -24,7 +28,14 @@ function plugin(name: string, specifier: string) {
 }
 
 export default function nocpiun(options: Options = {}): OxlintConfig {
-  const { typescript = true, stylistic = true, nextjs = false, node = false } = options;
+  const {
+    typescript = true,
+    stylistic = true,
+    nextjs = false,
+    node = false,
+    tailwind = false,
+    tailwindEntrypoint
+  } = options;
   const react = nextjs || !!options.react;
   const a11y = react && (options.a11y ?? true);
 
@@ -36,7 +47,12 @@ export default function nocpiun(options: Options = {}): OxlintConfig {
   ];
   const ignorePatterns = ["**/node_modules/**", "**/dist/**", "**/build/**"];
   const overrides: OxlintOverride[] = [];
-  const rules = { ...baseRules, ...(node && nodeRules), ...options.rules };
+  const rules = {
+    ...baseRules,
+    ...(node && nodeRules),
+    ...(tailwind && tailwindRules),
+    ...options.rules
+  };
 
   if(stylistic) {
     jsPlugins.push(
@@ -80,10 +96,17 @@ export default function nocpiun(options: Options = {}): OxlintConfig {
     jsPlugins.push(plugin("eslint-js", "oxlint-plugin-eslint"));
   }
 
+  const settings = { ...options.settings };
+  if(tailwind && tailwindEntrypoint) {
+    const configured = options.settings?.nocpiun;
+    const inherited = configured && typeof configured === "object" ? configured : {};
+    settings.nocpiun = { ...inherited, tailwindEntrypoint };
+  }
+
   return defineConfig({
     categories: { correctness: "off" },
     env: { browser: react, node: node || nextjs, ...options.env },
-    settings: options.settings,
+    settings,
     ignorePatterns: [...ignorePatterns, ...(options.ignorePatterns ?? [])],
     plugins: [...new Set([...plugins, ...(options.plugins ?? [])])],
     jsPlugins: [...jsPlugins, ...(options.jsPlugins ?? [])],

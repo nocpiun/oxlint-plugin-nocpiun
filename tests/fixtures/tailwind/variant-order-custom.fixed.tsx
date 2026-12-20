@@ -1,0 +1,1 @@
+export const view = <div className="sm:bg-red-100 aria-selected:bg-red-100 hover:bg-red-100 dark:bg-red-100 first:bg-red-100 bg-red-100 peer-hover:bg-red-100 group-hover:bg-red-100 dark:sm:w-1 dark:hover:w-1 dark:w-1" />;
