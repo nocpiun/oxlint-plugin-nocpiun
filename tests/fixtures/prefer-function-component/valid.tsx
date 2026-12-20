@@ -8,6 +8,16 @@ export function AllowedDeclaration() {
   return <div />;
 }
 
+export const API = () => 1;
+export const Utility = function() {
+  return 1;
+};
+export const LocalMarkup = () => {
+  const element = <div />;
+  void element;
+  return null;
+};
+
 export const WrappedComponent = memo(() => <div />);
 export const WrappedFunction = memo(function() {
   return <div />;

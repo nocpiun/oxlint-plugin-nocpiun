@@ -19,7 +19,7 @@ test("reject directly exported arrow, function and class components", () => {
     "nocpiun(prefer-function-component)",
     "nocpiun(prefer-function-component)"
   ]);
-  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 4, 7, 9, 15, 21]);
+  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 9, 12, 14, 20, 26]);
 });
 
 test("ignore components wrapped by a function and allow declarations", () => {

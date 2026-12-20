@@ -1,6 +1,11 @@
 const Component = class {};
 
-export const ArrowComponent = () => <div />;
+export const ArrowComponent = () => {
+  if(true) {
+    return <div />;
+  }
+  return null;
+};
 export const FunctionExpression = function() {
   return <div />;
 };

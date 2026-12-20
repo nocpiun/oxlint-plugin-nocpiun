@@ -40,25 +40,40 @@ function isReactClass(node: ESTree.Class) {
 
 function returnsJsx(node: ESTree.ArrowFunctionExpression | ESTree.Function) {
   if(!node.body) return false;
-  if(containsJsxExpression(node.body)) return true;
-  if(node.body.type !== "BlockStatement") return false;
-
-  return node.body.body.some((statement) => (
-    statement.type === "ReturnStatement"
-    && !!statement.argument
-    && containsJsxExpression(statement.argument)
-  ));
+  if(node.body.type !== "BlockStatement") return containsJsxExpression(node.body);
+  return containsReturnedJsx(node.body);
 }
 
-function containsJsxExpression(node: ESTree.Node): boolean {
-  if(node.type === "JSXElement" || node.type === "JSXFragment") return true;
-  if(
+function isNestedScope(node: ESTree.Node) {
+  return (
     node.type === "ArrowFunctionExpression"
     || node.type === "FunctionDeclaration"
     || node.type === "FunctionExpression"
     || node.type === "ClassDeclaration"
     || node.type === "ClassExpression"
-  ) return false;
+  );
+}
+
+function containsReturnedJsx(node: ESTree.Node): boolean {
+  if(node.type === "ReturnStatement") {
+    return !!node.argument && containsJsxExpression(node.argument);
+  }
+  if(isNestedScope(node)) return false;
+
+  for(const [key, value] of Object.entries(node)) {
+    if(key === "parent" || !value || typeof value !== "object") continue;
+    if(Array.isArray(value)) {
+      if(value.some((child) => child && typeof child === "object" && "type" in child && containsReturnedJsx(child as ESTree.Node))) return true;
+    } else if("type" in value && containsReturnedJsx(value as ESTree.Node)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function containsJsxExpression(node: ESTree.Node): boolean {
+  if(node.type === "JSXElement" || node.type === "JSXFragment") return true;
+  if(isNestedScope(node)) return false;
 
   for(const [key, value] of Object.entries(node)) {
     if(key === "parent" || !value || typeof value !== "object") continue;
@@ -72,10 +87,9 @@ function containsJsxExpression(node: ESTree.Node): boolean {
 }
 
 function isComponentFunction(
-  node: ESTree.ArrowFunctionExpression | ESTree.Function,
-  name?: string
+  node: ESTree.ArrowFunctionExpression | ESTree.Function
 ) {
-  return !!name?.match(/^[A-Z]/) || returnsJsx(node);
+  return returnsJsx(node);
 }
 
 export default defineRule({
@@ -115,9 +129,9 @@ export default defineRule({
         if(!name || !declarator.init) continue;
 
         if(declarator.init.type === "ArrowFunctionExpression") {
-          if(isComponentFunction(declarator.init, name)) addCandidate(name, declarator.init, "arrow");
+          if(isComponentFunction(declarator.init)) addCandidate(name, declarator.init, "arrow");
         } else if(declarator.init.type === "FunctionExpression") {
-          if(isComponentFunction(declarator.init, name)) addCandidate(name, declarator.init, "function");
+          if(isComponentFunction(declarator.init)) addCandidate(name, declarator.init, "function");
         } else if(declarator.init.type === "ClassExpression") {
           if(isReactClass(declarator.init)) addCandidate(name, declarator.init, "class");
         }
