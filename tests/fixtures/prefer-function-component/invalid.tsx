@@ -36,6 +36,9 @@ export class RenderFieldClass {
   render = () => <div />;
 }
 
+const badge = () => <span />;
+export { badge as Badge };
+
 export const WrappedComponent = memo(() => <div />);
 
 function memo(component: unknown) {

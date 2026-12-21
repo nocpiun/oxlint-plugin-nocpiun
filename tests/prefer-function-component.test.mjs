@@ -11,8 +11,8 @@ test("reject directly exported arrow, function and class components", () => {
   const fixture = project({ "invalid.tsx": sample("invalid.tsx") }, reactOptions);
   const issues = fixture.lint();
 
-  expect(issues.map((issue) => issue.rule)).toEqual(Array(8).fill("nocpiun(prefer-function-component)"));
-  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 9, 12, 14, 20, 26, 29, 35]);
+  expect(issues.map((issue) => issue.rule)).toEqual(Array(9).fill("nocpiun(prefer-function-component)"));
+  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 9, 12, 14, 20, 26, 29, 35, 39]);
 });
 
 test("ignore components wrapped by a function and allow declarations", () => {

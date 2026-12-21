@@ -18,6 +18,14 @@ function identifierName(node: ESTree.Node | null | undefined) {
   return node?.type === "Identifier" ? node.name : undefined;
 }
 
+function exportName(node: ESTree.ExportSpecifier["exported"]) {
+  return node.type === "Identifier" ? node.name : String(node.value);
+}
+
+function isComponentName(name: string) {
+  return /^[A-Z]/.test(name);
+}
+
 function memberName(node: ESTree.Node | null | undefined): string | undefined {
   if(node?.type === "Identifier") return node.name;
   if(node?.type === "MemberExpression" && !node.computed) return memberName(node.property);
@@ -56,7 +64,7 @@ function isReactClass(node: ESTree.Class) {
 
 function returnsJsx(node: ESTree.ArrowFunctionExpression | ESTree.Function) {
   if(!node.body) return false;
-  if(node.body.type !== "BlockStatement") return containsJsxExpression(node.body);
+  if(node.body.type !== "BlockStatement") return returnsJsxExpression(node.body);
   return containsReturnedJsx(node.body);
 }
 
@@ -72,7 +80,7 @@ function isNestedScope(node: ESTree.Node) {
 
 function containsReturnedJsx(node: ESTree.Node): boolean {
   if(node.type === "ReturnStatement") {
-    return !!node.argument && containsJsxExpression(node.argument);
+    return !!node.argument && returnsJsxExpression(node.argument);
   }
   if(isNestedScope(node)) return false;
 
@@ -87,19 +95,34 @@ function containsReturnedJsx(node: ESTree.Node): boolean {
   return false;
 }
 
-function containsJsxExpression(node: ESTree.Node): boolean {
-  if(node.type === "JSXElement" || node.type === "JSXFragment") return true;
-  if(isNestedScope(node)) return false;
-
-  for(const [key, value] of Object.entries(node)) {
-    if(key === "parent" || !value || typeof value !== "object") continue;
-    if(Array.isArray(value)) {
-      if(value.some((child) => child && typeof child === "object" && "type" in child && containsJsxExpression(child as ESTree.Node))) return true;
-    } else if("type" in value && containsJsxExpression(value as ESTree.Node)) {
+function returnsJsxExpression(node: ESTree.Node): boolean {
+  switch(node.type) {
+    case "JSXElement":
+    case "JSXFragment":
       return true;
+    case "ConditionalExpression":
+      return returnsJsxExpression(node.consequent) || returnsJsxExpression(node.alternate);
+    case "LogicalExpression":
+      if(node.operator === "&&") return returnsJsxExpression(node.right);
+      return returnsJsxExpression(node.left) || returnsJsxExpression(node.right);
+    case "SequenceExpression": {
+      const last = node.expressions[node.expressions.length - 1];
+      return !!last && returnsJsxExpression(last);
     }
+    case "ArrayExpression":
+      return node.elements.some((element) => (
+        !!element
+        && element.type !== "SpreadElement"
+        && returnsJsxExpression(element)
+      ));
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+    case "TSTypeAssertion":
+      return returnsJsxExpression(node.expression);
+    default:
+      return false;
   }
-  return false;
 }
 
 function isComponentFunction(
@@ -121,7 +144,7 @@ export default defineRule({
   },
   create({ report }) {
     const candidates = new Map<string, ComponentCandidate>();
-    const exported = new Set<string>();
+    const exported: { local: string, exported: string }[] = [];
     const defaultReferences: ESTree.Node[] = [];
     const reported = new Set<ESTree.Node>();
 
@@ -129,8 +152,8 @@ export default defineRule({
       if(name) candidates.set(name, { node, kind });
     }
 
-    function markExported(name: string | undefined) {
-      if(name) exported.add(name);
+    function markExported(local: string | undefined, exportedAs = local) {
+      if(local && exportedAs) exported.push({ local, exported: exportedAs });
     }
 
     function reportCandidate(candidate: ComponentCandidate) {
@@ -169,7 +192,9 @@ export default defineRule({
 
       if(!node.source) {
         for(const specifier of node.specifiers) {
-          if(specifier.local.type === "Identifier") markExported(specifier.local.name);
+          if(specifier.local.type === "Identifier") {
+            markExported(specifier.local.name, exportName(specifier.exported));
+          }
         }
       }
     }
@@ -199,14 +224,17 @@ export default defineRule({
       ExportNamedDeclaration: inspectExportNamed,
       ExportDefaultDeclaration: inspectDefault,
       "Program:exit"() {
-        for(const name of exported) {
-          const candidate = candidates.get(name);
-          if(candidate) reportCandidate(candidate);
+        for(const entry of exported) {
+          const candidate = candidates.get(entry.local);
+          if(!candidate) continue;
+          const componentName = entry.exported === "default" ? entry.local : entry.exported;
+          if(candidate.kind === "class" || isComponentName(componentName)) reportCandidate(candidate);
         }
         for(const reference of defaultReferences) {
           if(reference.type !== "Identifier") continue;
           const candidate = candidates.get(reference.name);
-          if(candidate) reportCandidate(candidate);
+          if(!candidate) continue;
+          if(candidate.kind === "class" || isComponentName(reference.name)) reportCandidate(candidate);
         }
       }
     };
