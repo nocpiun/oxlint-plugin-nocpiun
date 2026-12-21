@@ -26,16 +26,32 @@ function memberName(node: ESTree.Node | null | undefined): string | undefined {
 
 function isReactClass(node: ESTree.Class) {
   const superName = memberName(node.superClass);
-  if(
-    superName === "Component"
-    || superName === "PureComponent"
-    || superName?.endsWith("Component")
-  ) return true;
+  if(superName === "Component" || superName === "PureComponent") return true;
 
-  return node.body.body.some((member) => (
-    (member.type === "MethodDefinition" || member.type === "TSAbstractMethodDefinition")
-    && memberName(member.key) === "render"
-  ));
+  return node.body.body.some((member) => {
+    if(member.type === "MethodDefinition") {
+      return (
+        !member.static
+        && member.kind === "method"
+        && memberName(member.key) === "render"
+        && member.value.type === "FunctionExpression"
+        && returnsJsx(member.value)
+      );
+    }
+    if(member.type === "PropertyDefinition") {
+      return (
+        !member.static
+        && memberName(member.key) === "render"
+        && !!member.value
+        && (
+          member.value.type === "ArrowFunctionExpression"
+          || member.value.type === "FunctionExpression"
+        )
+        && returnsJsx(member.value)
+      );
+    }
+    return false;
+  });
 }
 
 function returnsJsx(node: ESTree.ArrowFunctionExpression | ESTree.Function) {

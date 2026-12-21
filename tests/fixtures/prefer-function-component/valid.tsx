@@ -1,7 +1,34 @@
 class Component {}
+class BaseComponent {}
 
 function memo(component: unknown) {
   return component;
+}
+
+export class AudioComponent extends BaseComponent {
+  volume = 1;
+}
+
+export class MarkdownRenderer {
+  render(text: string) {
+    return text.toUpperCase();
+  }
+}
+
+export class StaticRender {
+  static render() {
+    return <div />;
+  }
+}
+
+export class RendererWithGetter {
+  get render() {
+    return "x";
+  }
+}
+
+export abstract class AbstractRenderer {
+  abstract render(): string;
 }
 
 export function AllowedDeclaration() {

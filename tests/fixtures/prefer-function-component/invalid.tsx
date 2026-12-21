@@ -26,6 +26,16 @@ export const ClassExpression = class extends Component {
 const ReferencedArrow = () => <div />;
 export { ReferencedArrow };
 
+export class RenderMethodClass {
+  render() {
+    return <div />;
+  }
+}
+
+export class RenderFieldClass {
+  render = () => <div />;
+}
+
 export const WrappedComponent = memo(() => <div />);
 
 function memo(component: unknown) {
