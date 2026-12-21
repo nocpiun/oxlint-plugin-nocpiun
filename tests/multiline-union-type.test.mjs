@@ -59,12 +59,15 @@ test("report but do not fix unions containing comments or multiline members", ()
   expect(fixture.read("unsafe.ts")).toBe(before);
 });
 
-test("preserve CRLF line endings and semicolon-less declarations", () => {
+test("preserve CRLF line endings, tab indentation, and semicolon-less declarations", () => {
   const noSemi = 'export type NoSemi =\n  "ready"\n  | "pending"\n';
   const noSemiFixed = 'export type NoSemi = (\n  "ready"\n  | "pending"\n)\n';
+  const tabbed = 'function pick() {\n\ttype Tabbed =\n\t\t"ready"\n\t\t| "pending";\n\treturn null as unknown as Tabbed;\n}\nexport { pick };\n';
+  const tabbedFixed = 'function pick() {\n\ttype Tabbed = (\n\t\t"ready"\n\t\t| "pending"\n\t);\n\treturn null as unknown as Tabbed;\n}\nexport { pick };\n';
   const fixture = project({
     "crlf.ts": sample("invalid.ts", "\r\n"),
-    "no-semi.ts": noSemi
+    "no-semi.ts": noSemi,
+    "tabbed.ts": tabbed
   }, {
     stylistic: false,
     rules: { "nocpiun/multiline-union-type": "error" }
@@ -73,6 +76,7 @@ test("preserve CRLF line endings and semicolon-less declarations", () => {
   fixture.lint("--fix");
   expect(fixture.read("crlf.ts")).toBe(sample("invalid.fixed.ts", "\r\n"));
   expect(fixture.read("no-semi.ts")).toBe(noSemiFixed);
+  expect(fixture.read("tabbed.ts")).toBe(tabbedFixed);
   expect(fixture.lint()).toEqual([]);
 });
 

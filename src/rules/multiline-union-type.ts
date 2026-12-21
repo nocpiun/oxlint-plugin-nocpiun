@@ -139,22 +139,21 @@ export default defineRule({
       }
 
       const prefix = sourceCode.text.slice(node.range[0], equals.range[0]).trimEnd();
-      const innerIndent = baseIndent + "  ";
+      const innerIndent = baseIndent + (baseIndent.includes("\t") ? "\t" : "  ");
       const members = bounds.map((member, index) => {
         const text = sourceCode.text.slice(member.start, member.end).trim();
         return innerIndent + (index ? "| " : "") + text;
       });
-      const end = hasSemicolon ? last.range[1] : node.range[1];
       const replacement = [
         `${prefix} = (`,
         ...members,
         `${baseIndent})${hasSemicolon ? ";" : ""}`
       ].join(newline);
-      if(open && sourceCode.text.slice(node.range[0], end) === replacement) return;
+      if(open && sourceCode.getText(node) === replacement) return;
 
       report({
         ...message,
-        fix: (fixer) => fixer.replaceTextRange([node.range[0], end], replacement)
+        fix: (fixer) => fixer.replaceText(node, replacement)
       });
     }
 
