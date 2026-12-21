@@ -1,5 +1,11 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
+import type { ESTree, SourceCode, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+
+interface MemberBounds {
+  start: number
+  end: number
+  multiline: boolean
+}
 
 function indentation(lines: string[], line: number) {
   return lines[line - 1].match(/^[ \t]*/)?.[0] ?? "";
@@ -7,6 +13,40 @@ function indentation(lines: string[], line: number) {
 
 function hasCommentsInside(sourceCode: SourceCode, node: ESTree.Node) {
   return sourceCode.getCommentsInside(node).length > 0;
+}
+
+function memberBounds(
+  sourceCode: SourceCode,
+  member: ESTree.Node,
+  boundaryStart: number,
+  boundaryEnd: number
+): MemberBounds | null {
+  const initialFirst = sourceCode.getFirstToken(member);
+  const initialLast = sourceCode.getLastToken(member);
+  if(!initialFirst || !initialLast) return null;
+
+  let first: Token = initialFirst;
+  let last: Token = initialLast;
+  while(true) {
+    const before = sourceCode.getTokenBefore(first);
+    const after = sourceCode.getTokenAfter(last);
+    if(
+      !before
+      || !after
+      || before.value !== "("
+      || after.value !== ")"
+      || before.range[0] < boundaryStart
+      || after.range[1] > boundaryEnd
+    ) break;
+    first = before;
+    last = after;
+  }
+
+  return {
+    start: first.range[0],
+    end: last.range[1],
+    multiline: first.loc.start.line !== last.loc.end.line
+  };
 }
 
 export default defineRule({
@@ -31,8 +71,17 @@ export default defineRule({
       const equals = sourceCode.getTokenBefore(first);
       if(!equals || equals.value !== "=") return;
 
+      const hasSemicolon = last.value === ";";
+      const boundaryEnd = hasSemicolon ? last.range[0] : node.range[1];
+      const bounds: MemberBounds[] = [];
+      for(const member of union.types) {
+        const item = memberBounds(sourceCode, member, equals.range[1], boundaryEnd);
+        if(!item) return;
+        bounds.push(item);
+      }
+
       const comments = hasCommentsInside(sourceCode, node);
-      const multilineMember = union.types.some((member) => member.loc.start.line !== member.loc.end.line);
+      const multilineMember = bounds.some((member) => member.multiline);
       const message = { node: union, messageId: "wrap" as const };
       if(comments || multilineMember) {
         report(message);
@@ -42,11 +91,10 @@ export default defineRule({
       const prefix = sourceCode.text.slice(node.range[0], equals.range[0]).trimEnd();
       const baseIndent = indentation(sourceCode.lines, node.loc.start.line);
       const innerIndent = baseIndent + "  ";
-      const members = union.types.map((member, index) => {
-        const text = sourceCode.getText(member).trim();
+      const members = bounds.map((member, index) => {
+        const text = sourceCode.text.slice(member.start, member.end).trim();
         return innerIndent + (index ? "| " : "") + text;
       });
-      const hasSemicolon = last.value === ";";
       const end = hasSemicolon ? last.range[1] : node.range[1];
       const replacement = [
         `${prefix} = (`,

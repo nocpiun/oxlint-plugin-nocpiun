@@ -8,3 +8,9 @@ export type MultilineMember =
     value: string
   }
   | "pending";
+
+export type MultilineParenthesizedMember =
+  (
+    () => void
+  )
+  | "pending";
