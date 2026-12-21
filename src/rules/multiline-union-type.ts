@@ -4,6 +4,8 @@ import { defineRule } from "@oxlint/plugins";
 interface MemberBounds {
   start: number
   end: number
+  startLine: number
+  endLine: number
   multiline: boolean
 }
 
@@ -45,6 +47,8 @@ function memberBounds(
   return {
     start: first.range[0],
     end: last.range[1],
+    startLine: first.loc.start.line,
+    endLine: last.loc.end.line,
     multiline: first.loc.start.line !== last.loc.end.line
   };
 }
@@ -55,7 +59,10 @@ export default defineRule({
     docs: { description: "Wrap multiline type-alias unions in parentheses." },
     fixable: "code",
     schema: [],
-    messages: { wrap: "Wrap the multiline union type in parentheses." }
+    messages: {
+      wrap: "Wrap the multiline union type in parentheses.",
+      layout: "Place each union member on its own line between the parentheses."
+    }
   },
   create({ sourceCode, report }) {
     const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
@@ -68,28 +75,63 @@ export default defineRule({
       const first = sourceCode.getFirstToken(union);
       const last = sourceCode.getLastToken(node);
       if(!first || !last) return;
-      const equals = sourceCode.getTokenBefore(first);
-      if(!equals || equals.value !== "=") return;
 
       const hasSemicolon = last.value === ";";
-      const boundaryEnd = hasSemicolon ? last.range[0] : node.range[1];
+      const beforeUnion = sourceCode.getTokenBefore(first);
+      if(!beforeUnion) return;
+
+      let equals: Token | null = null;
+      let open: Token | null = null;
+      let close: Token | null = null;
+
+      if(beforeUnion.value === "=") {
+        equals = beforeUnion;
+      } else if(beforeUnion.value === "(") {
+        const maybeEquals = sourceCode.getTokenBefore(beforeUnion);
+        const endToken = hasSemicolon ? sourceCode.getTokenBefore(last) : last;
+        if(maybeEquals?.value === "=" && endToken?.value === ")") {
+          equals = maybeEquals;
+          open = beforeUnion;
+          close = endToken;
+        }
+      }
+      if(!equals) return;
+
+      const boundaryStart = open ? open.range[1] : equals.range[1];
+      const boundaryEnd = close ? close.range[0] : (hasSemicolon ? last.range[0] : node.range[1]);
       const bounds: MemberBounds[] = [];
       for(const member of union.types) {
-        const item = memberBounds(sourceCode, member, equals.range[1], boundaryEnd);
+        const item = memberBounds(sourceCode, member, boundaryStart, boundaryEnd);
         if(!item) return;
         bounds.push(item);
       }
 
+      const baseIndent = indentation(sourceCode.lines, node.loc.start.line);
       const comments = hasCommentsInside(sourceCode, node);
       const multilineMember = bounds.some((member) => member.multiline);
-      const message = { node: union, messageId: "wrap" as const };
+      const message = { node: union, messageId: open ? "layout" as const : "wrap" as const };
       if(comments || multilineMember) {
+        if(open && close) {
+          const firstInside = sourceCode.getTokenAfter(open, { includeComments: true });
+          const lastInside = sourceCode.getTokenBefore(close, { includeComments: true });
+          const sharedLine = bounds.some((item, index) => (
+            index > 0 && item.startLine === bounds[index - 1].endLine
+          ));
+          const badLayout = (
+            equals.loc.end.line !== open.loc.start.line
+            || first.value === "|"
+            || sharedLine
+            || (firstInside && firstInside.loc.start.line === open.loc.end.line)
+            || (lastInside && lastInside.loc.end.line === close.loc.start.line)
+            || indentation(sourceCode.lines, close.loc.start.line) !== baseIndent
+          );
+          if(!badLayout) return;
+        }
         report(message);
         return;
       }
 
       const prefix = sourceCode.text.slice(node.range[0], equals.range[0]).trimEnd();
-      const baseIndent = indentation(sourceCode.lines, node.loc.start.line);
       const innerIndent = baseIndent + "  ";
       const members = bounds.map((member, index) => {
         const text = sourceCode.text.slice(member.start, member.end).trim();
@@ -101,6 +143,7 @@ export default defineRule({
         ...members,
         `${baseIndent})${hasSemicolon ? ";" : ""}`
       ].join(newline);
+      if(open && sourceCode.text.slice(node.range[0], end) === replacement) return;
 
       report({
         ...message,

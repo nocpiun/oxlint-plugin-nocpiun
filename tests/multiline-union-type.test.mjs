@@ -36,13 +36,25 @@ test("preserve parentheses around union members when autofixing", () => {
   expect(fixture.lint()).toEqual([]);
 });
 
+test("normalize layout of already parenthesized multiline unions", () => {
+  const fixture = project({ "layout.ts": sample("layout.ts") }, {
+    stylistic: false,
+    rules: { "nocpiun/multiline-union-type": "error" }
+  });
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(5).fill(rule));
+
+  fixture.lint("--fix");
+  expect(fixture.read("layout.ts")).toBe(sample("layout.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
+
 test("report but do not fix unions containing comments or multiline members", () => {
   const fixture = project({ "unsafe.ts": sample("unsafe.ts") }, {
     stylistic: false,
     rules: { "nocpiun/multiline-union-type": "error" }
   });
   const before = fixture.read("unsafe.ts");
-  expect(fixture.lint().map((issue) => issue.rule)).toEqual([rule, rule, rule]);
-  expect(fixture.lint("--fix")).toHaveLength(3);
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(5).fill(rule));
+  expect(fixture.lint("--fix")).toHaveLength(5);
   expect(fixture.read("unsafe.ts")).toBe(before);
 });
