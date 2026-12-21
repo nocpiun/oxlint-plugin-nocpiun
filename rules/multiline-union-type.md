@@ -21,4 +21,4 @@ export type Status = (
 );
 ```
 
-Single-line unions, already parenthesized unions, nested generic arguments, intersections, comments, and multiline union members are left unchanged. Expressions containing comments or multiline members are reported without an automatic fix.
+Single-line unions, single-member unions with a leading `|`, nested generic arguments, and intersections are exempt. Already parenthesized multiline unions are checked for layout, while type aliases containing comments or multiline members are reported without an automatic fix.
