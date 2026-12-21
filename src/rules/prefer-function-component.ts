@@ -6,14 +6,6 @@ type ComponentCandidate = {
   kind: "arrow" | "function" | "class"
 };
 
-function isTopLevel(node: ESTree.Node) {
-  const parent = node.parent;
-  return !!parent && (parent.type === "Program" || (
-    (parent.type === "ExportNamedDeclaration" || parent.type === "ExportDefaultDeclaration")
-    && parent.parent?.type === "Program"
-  ));
-}
-
 function identifierName(node: ESTree.Node | null | undefined) {
   return node?.type === "Identifier" ? node.name : undefined;
 }
@@ -125,12 +117,6 @@ function returnsJsxExpression(node: ESTree.Node): boolean {
   }
 }
 
-function isComponentFunction(
-  node: ESTree.ArrowFunctionExpression | ESTree.Function
-) {
-  return returnsJsx(node);
-}
-
 export default defineRule({
   meta: {
     type: "suggestion",
@@ -145,7 +131,7 @@ export default defineRule({
   create({ report }) {
     const candidates = new Map<string, ComponentCandidate>();
     const exported: { local: string, exported: string }[] = [];
-    const defaultReferences: ESTree.Node[] = [];
+    const defaultReferences: string[] = [];
     const reported = new Set<ESTree.Node>();
 
     function addCandidate(name: string | undefined, node: ComponentCandidate["node"], kind: ComponentCandidate["kind"]) {
@@ -168,9 +154,9 @@ export default defineRule({
         if(!name || !declarator.init) continue;
 
         if(declarator.init.type === "ArrowFunctionExpression") {
-          if(isComponentFunction(declarator.init)) addCandidate(name, declarator.init, "arrow");
+          if(returnsJsx(declarator.init)) addCandidate(name, declarator.init, "arrow");
         } else if(declarator.init.type === "FunctionExpression") {
-          if(isComponentFunction(declarator.init)) addCandidate(name, declarator.init, "function");
+          if(returnsJsx(declarator.init)) addCandidate(name, declarator.init, "function");
         } else if(declarator.init.type === "ClassExpression") {
           if(isReactClass(declarator.init)) addCandidate(name, declarator.init, "class");
         }
@@ -181,9 +167,6 @@ export default defineRule({
     function inspectExportNamed(node: ESTree.ExportNamedDeclaration) {
       if(node.declaration?.type === "VariableDeclaration") {
         inspectVariable(node.declaration, true);
-      } else if(node.declaration?.type === "FunctionDeclaration") {
-        const name = identifierName(node.declaration.id);
-        markExported(name);
       } else if(node.declaration?.type === "ClassDeclaration") {
         const name = identifierName(node.declaration.id);
         markExported(name);
@@ -202,24 +185,27 @@ export default defineRule({
     function inspectDefault(node: ESTree.ExportDefaultDeclaration) {
       const declaration = node.declaration;
       if(declaration.type === "ArrowFunctionExpression") {
-        if(isComponentFunction(declaration)) reportCandidate({ node: declaration, kind: "arrow" });
+        if(returnsJsx(declaration)) reportCandidate({ node: declaration, kind: "arrow" });
       } else if(declaration.type === "FunctionExpression") {
-        if(isComponentFunction(declaration)) reportCandidate({ node: declaration, kind: "function" });
-      } else if(declaration.type === "ClassDeclaration") {
-        if(isReactClass(declaration)) reportCandidate({ node: declaration, kind: "class" });
-      } else if(declaration.type === "ClassExpression") {
+        if(returnsJsx(declaration)) reportCandidate({ node: declaration, kind: "function" });
+      } else if(
+        declaration.type === "ClassDeclaration"
+        || declaration.type === "ClassExpression"
+      ) {
         if(isReactClass(declaration)) reportCandidate({ node: declaration, kind: "class" });
       } else if(declaration.type === "Identifier") {
-        defaultReferences.push(declaration);
+        defaultReferences.push(declaration.name);
       }
     }
 
     return {
       VariableDeclaration(node) {
-        if(isTopLevel(node)) inspectVariable(node, false);
+        if(node.parent?.type === "Program") inspectVariable(node, false);
       },
       ClassDeclaration(node) {
-        if(isTopLevel(node) && node.id && isReactClass(node)) addCandidate(node.id.name, node, "class");
+        if(node.parent?.type === "Program" && node.id && isReactClass(node)) {
+          addCandidate(node.id.name, node, "class");
+        }
       },
       ExportNamedDeclaration: inspectExportNamed,
       ExportDefaultDeclaration: inspectDefault,
@@ -230,11 +216,10 @@ export default defineRule({
           const componentName = entry.exported === "default" ? entry.local : entry.exported;
           if(candidate.kind === "class" || isComponentName(componentName)) reportCandidate(candidate);
         }
-        for(const reference of defaultReferences) {
-          if(reference.type !== "Identifier") continue;
-          const candidate = candidates.get(reference.name);
+        for(const name of defaultReferences) {
+          const candidate = candidates.get(name);
           if(!candidate) continue;
-          if(candidate.kind === "class" || isComponentName(reference.name)) reportCandidate(candidate);
+          if(candidate.kind === "class" || isComponentName(name)) reportCandidate(candidate);
         }
       }
     };
