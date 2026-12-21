@@ -1,7 +1,34 @@
 class Component {}
+class BaseComponent {}
 
 function memo(component: unknown) {
   return component;
+}
+
+export class AudioComponent extends BaseComponent {
+  volume = 1;
+}
+
+export class MarkdownRenderer {
+  render(text: string) {
+    return text.toUpperCase();
+  }
+}
+
+export class StaticRender {
+  static render() {
+    return <div />;
+  }
+}
+
+export class RendererWithGetter {
+  get render() {
+    return "x";
+  }
+}
+
+export abstract class AbstractRenderer {
+  abstract render(): string;
 }
 
 export function AllowedDeclaration() {
@@ -17,6 +44,25 @@ export const LocalMarkup = () => {
   void element;
   return null;
 };
+
+export const renderBadge = (label: string) => <span>{label}</span>;
+
+export const useDialog = () => ({
+  element: <div />,
+  open: () => {}
+});
+
+export const RenderHtml = (renderToString: (node: unknown) => string) => (
+  renderToString(<div />)
+);
+
+export const HasMarkup = (check: (node: unknown) => boolean) => (
+  check(<div />) ? "yes" : "no"
+);
+
+export const MarkupObject = () => ({
+  icon: <span />
+});
 
 export const WrappedComponent = memo(() => <div />);
 export const WrappedFunction = memo(function() {
