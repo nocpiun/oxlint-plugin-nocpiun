@@ -7,3 +7,6 @@ export type Parenthesized = (
 
 export type Nested = Promise<"ready" | "pending">;
 export type Intersection = "ready" & { value: string };
+export type SingleLeadingPipe =
+  |
+  "ready";

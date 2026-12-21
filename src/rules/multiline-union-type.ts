@@ -63,7 +63,7 @@ export default defineRule({
     function check(node: ESTree.TSTypeAliasDeclaration) {
       if(node.typeAnnotation.type !== "TSUnionType") return;
       const union = node.typeAnnotation;
-      if(union.loc.start.line === union.loc.end.line) return;
+      if(union.types.length < 2 || union.loc.start.line === union.loc.end.line) return;
 
       const first = sourceCode.getFirstToken(union);
       const last = sourceCode.getLastToken(node);
