@@ -54,7 +54,7 @@ test("report but do not fix unions containing comments or multiline members", ()
     rules: { "nocpiun/multiline-union-type": "error" }
   });
   const before = fixture.read("unsafe.ts");
-  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(5).fill(rule));
-  expect(fixture.lint("--fix")).toHaveLength(5);
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(6).fill(rule));
+  expect(fixture.lint("--fix")).toHaveLength(6);
   expect(fixture.read("unsafe.ts")).toBe(before);
 });

@@ -24,3 +24,7 @@ export type MalformedMultilineMemberParen = (
     value: string
   } | "pending"
 );
+
+export type TrailingCommentNoSemi =
+  "ready"
+  | "pending" // Keep comment on this member.

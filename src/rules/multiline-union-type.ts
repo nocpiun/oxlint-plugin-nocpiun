@@ -17,6 +17,12 @@ function hasCommentsInside(sourceCode: SourceCode, node: ESTree.Node) {
   return sourceCode.getCommentsInside(node).length > 0;
 }
 
+function hasTrailingCommentOnSameLine(sourceCode: SourceCode, node: ESTree.Node) {
+  return sourceCode.getCommentsAfter(node).some(
+    (comment) => comment.loc.start.line === node.loc.end.line
+  );
+}
+
 function memberBounds(
   sourceCode: SourceCode,
   member: ESTree.Node,
@@ -107,7 +113,8 @@ export default defineRule({
       }
 
       const baseIndent = indentation(sourceCode.lines, node.loc.start.line);
-      const comments = hasCommentsInside(sourceCode, node);
+      const trailingComment = !open && !hasSemicolon && hasTrailingCommentOnSameLine(sourceCode, node);
+      const comments = hasCommentsInside(sourceCode, node) || trailingComment;
       const multilineMember = bounds.some((member) => member.multiline);
       const message = { node: union, messageId: open ? "layout" as const : "wrap" as const };
       if(comments || multilineMember) {
