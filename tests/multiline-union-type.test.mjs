@@ -58,3 +58,31 @@ test("report but do not fix unions containing comments or multiline members", ()
   expect(fixture.lint("--fix")).toHaveLength(6);
   expect(fixture.read("unsafe.ts")).toBe(before);
 });
+
+test("preserve CRLF line endings and semicolon-less declarations", () => {
+  const noSemi = 'export type NoSemi =\n  "ready"\n  | "pending"\n';
+  const noSemiFixed = 'export type NoSemi = (\n  "ready"\n  | "pending"\n)\n';
+  const fixture = project({
+    "crlf.ts": sample("invalid.ts", "\r\n"),
+    "no-semi.ts": noSemi
+  }, {
+    stylistic: false,
+    rules: { "nocpiun/multiline-union-type": "error" }
+  });
+
+  fixture.lint("--fix");
+  expect(fixture.read("crlf.ts")).toBe(sample("invalid.fixed.ts", "\r\n"));
+  expect(fixture.read("no-semi.ts")).toBe(noSemiFixed);
+  expect(fixture.lint()).toEqual([]);
+});
+
+test("converge cleanly with the shared stylistic preset", () => {
+  const fixture = project({ "preset.ts": sample("preset.ts") }, {});
+  expect(fixture.lint().map((issue) => issue.rule)).toContain(rule);
+
+  fixture.lint("--fix");
+  const fixed = fixture.read("preset.ts");
+  expect(fixed).toBe(sample("preset.fixed.ts"));
+  expect(fixture.lint("--fix")).toEqual([]);
+  expect(fixture.read("preset.ts")).toBe(fixed);
+});
