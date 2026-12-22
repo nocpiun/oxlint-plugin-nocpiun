@@ -10,6 +10,17 @@ const Status = function() {
   return ready && <Label />;
 };
 
+const Heading = (() => {
+  const title = getTitle();
+  // Keep this with the heading.
+  return <h2>{title}</h2>;
+}) satisfies React.FC;
+
+const Message = (function() {
+  const ready = isReady();
+  return ready ? <Heading /> : renderToString(<span />);
+}) as React.FC;
+
 export const Panel = memo(() => {
   const visible = isVisible();
   return visible ? <Status /> : null;
@@ -28,6 +39,7 @@ export default function Card() {
   return (
     <section>
       <h2>{title}</h2>
+      <Message />
       <Panel />
     </section>
   );

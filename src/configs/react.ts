@@ -36,28 +36,8 @@ export const reactRules: DummyRuleMap = {
   "react-effects/no-adjust-state-on-prop-change": "off"
 };
 
-const functionExpression = ":matches(ArrowFunctionExpression, FunctionExpression)";
-const componentFunctions = [
-  "FunctionDeclaration[id.name=/^[A-Z]/]",
-  "ExportDefaultDeclaration > :matches(FunctionDeclaration, FunctionExpression, ArrowFunctionExpression)[id=null]",
-  `VariableDeclarator[id.name=/^[A-Z]/] > ${functionExpression}`,
-  `CallExpression[callee.name=/^(memo|forwardRef)$/] > ${functionExpression}`,
-  `CallExpression[callee.object.name=React][callee.property.name=/^(memo|forwardRef)$/] > ${functionExpression}`
-].join(", ");
-
-// Limit descendant matching to result positions in expressions that can return JSX.
-const jsxBranch = ":matches(JSXElement, JSXFragment):matches(.consequent, .alternate, .left, .right, .elements, .expression)";
-const jsxReturn = [
-  "[argument.type=/^JSX(Element|Fragment)$/]",
-  `[argument.type=/^(Conditional|Logical|Array|TSAs|TSSatisfies|TSNonNull)Expression$/]:has(${jsxBranch})`
-].join(", ");
-
 export const jsxStyleRules: DummyRuleMap = {
-  "@stylistic/padding-line-between-statements": ["error", {
-    blankLine: "always",
-    prev: "*",
-    next: { selector: `:matches(${componentFunctions}) > BlockStatement > ReturnStatement:matches(${jsxReturn})` }
-  }],
+  "nocpiun/blank-line-before-jsx-return": "error",
   "react-js/jsx-closing-bracket-location": ["error", "after-props"],
   "react-js/jsx-closing-tag-location": ["error", "tag-aligned"],
   "nocpiun/jsx-self-closing-spacing": "error"

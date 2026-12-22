@@ -22,6 +22,21 @@ export function RenderHtml() {
   return renderToString(<h2>{title}</h2>);
 }
 
+export function RenderFallback() {
+  const ready = isReady();
+  return renderToString(ready ? <h2 /> : null) || "";
+}
+
+export function RenderOptions() {
+  const ready = isReady();
+  return ready ? { icon: ready && <span /> } : null;
+}
+
+export function RenderCondition() {
+  const ready = isReady();
+  return check(ready && <h2 />) ? "yes" : "no";
+}
+
 export function CreateRenderer() {
   const text = "Label";
   return function() {
@@ -41,5 +56,13 @@ export function Options() {
 
 export function NoMarkup() {
   log();
+  return null;
+}
+
+export function Nested() {
+  if(isReady()) {
+    const title = getTitle();
+    return <h2>{title}</h2>;
+  }
   return null;
 }

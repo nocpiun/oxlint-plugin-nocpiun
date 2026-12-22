@@ -1,5 +1,6 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+import { isComponentName, returnsJsxExpression } from "../utils/react.js";
 
 type ComponentCandidate = {
   node: ESTree.ArrowFunctionExpression | ESTree.Function | ESTree.Class
@@ -12,10 +13,6 @@ function identifierName(node: ESTree.Node | null | undefined) {
 
 function exportName(node: ESTree.ExportSpecifier["exported"]) {
   return node.type === "Identifier" ? node.name : String(node.value);
-}
-
-function isComponentName(name: string) {
-  return /^[A-Z]/.test(name);
 }
 
 function memberName(node: ESTree.Node | null | undefined): string | undefined {
@@ -85,36 +82,6 @@ function containsReturnedJsx(node: ESTree.Node): boolean {
     }
   }
   return false;
-}
-
-function returnsJsxExpression(node: ESTree.Node): boolean {
-  switch(node.type) {
-    case "JSXElement":
-    case "JSXFragment":
-      return true;
-    case "ConditionalExpression":
-      return returnsJsxExpression(node.consequent) || returnsJsxExpression(node.alternate);
-    case "LogicalExpression":
-      if(node.operator === "&&") return returnsJsxExpression(node.right);
-      return returnsJsxExpression(node.left) || returnsJsxExpression(node.right);
-    case "SequenceExpression": {
-      const last = node.expressions[node.expressions.length - 1];
-      return !!last && returnsJsxExpression(last);
-    }
-    case "ArrayExpression":
-      return node.elements.some((element) => (
-        !!element
-        && element.type !== "SpreadElement"
-        && returnsJsxExpression(element)
-      ));
-    case "TSAsExpression":
-    case "TSSatisfiesExpression":
-    case "TSNonNullExpression":
-    case "TSTypeAssertion":
-      return returnsJsxExpression(node.expression);
-    default:
-      return false;
-  }
 }
 
 export default defineRule({
