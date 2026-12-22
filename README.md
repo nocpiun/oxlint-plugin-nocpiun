@@ -46,6 +46,7 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
+| [`jsx-condition-parens`](./rules/jsx-condition-parens.md) | Parenthesize compound conditions before `&&` in JSX. | error | React and stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
 | [`prefer-function-component`](./rules/prefer-function-component.md) | Require declarations for directly exported React components. | error | React rules |

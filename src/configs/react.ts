@@ -39,6 +39,7 @@ export const reactRules: DummyRuleMap = {
 export const jsxStyleRules: DummyRuleMap = {
   "react-js/jsx-closing-bracket-location": ["error", "after-props"],
   "react-js/jsx-closing-tag-location": ["error", "tag-aligned"],
+  "nocpiun/jsx-condition-parens": "error",
   "nocpiun/jsx-self-closing-spacing": "error"
 };
 
