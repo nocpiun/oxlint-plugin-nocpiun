@@ -2,6 +2,8 @@ import type { Comment, ESTree, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 import { isComponentName, isExpressionWrapper, returnsJsxExpression } from "../utils/react.js";
 
+const nextLineDirective = /^\s*(?:eslint|oxlint)-disable-next-line(?:\s|$)/u;
+
 function isReactWrapper(callee: ESTree.Expression) {
   if(
     callee.type === "MemberExpression"
@@ -45,7 +47,10 @@ export default defineRule({
     docs: { description: "Require a blank line before a component's top-level JSX return." },
     fixable: "whitespace",
     schema: [],
-    messages: { blankLine: "Insert a blank line before the JSX return and its leading comments." }
+    messages: {
+      blankLine: "Insert a blank line before the JSX return and its leading comments.",
+      directive: "Move the disable-next-line directive directly above the JSX return and leave a blank line before the directive."
+    }
   },
   create({ sourceCode, report }) {
     const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
@@ -64,12 +69,22 @@ export default defineRule({
         // Keep trailing comments on the preceding statement and leading comments with the return.
         let anchor: Token | Comment = sourceCode.getTokenBefore(node)!;
         let endLine = anchor.loc.end.line;
+        let hasTrailingDirective = false;
         for(const comment of sourceCode.getCommentsBefore(node)) {
           if(comment.loc.start.line > endLine + 1) return;
-          if(comment.loc.start.line === anchor.loc.end.line) anchor = comment;
+          if(comment.loc.start.line === anchor.loc.end.line) {
+            anchor = comment;
+            if(nextLineDirective.test(comment.value)) hasTrailingDirective = true;
+          }
           endLine = comment.loc.end.line;
         }
         if(node.loc.start.line > endLine + 1) return;
+
+        // Inserting a blank line after the directive would change which line it covers.
+        if(hasTrailingDirective) {
+          report({ node, messageId: "directive" });
+          return;
+        }
 
         report({
           node,

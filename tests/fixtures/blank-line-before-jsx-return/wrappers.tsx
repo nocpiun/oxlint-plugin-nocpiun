@@ -16,5 +16,6 @@ const Wrapped = decorate((() => {
 
 export default function() {
   const ready = isReady();
+  // eslint-disable-next-line react/jsx-key
   return [ready ? <Card /> : <Panel />];
 }

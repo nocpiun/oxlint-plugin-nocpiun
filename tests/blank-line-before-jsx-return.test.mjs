@@ -32,6 +32,15 @@ test("separate JSX returns and leading comments in plain and wrapped components"
   expect(fixture.lint()).toEqual([]);
 });
 
+test("report without separating trailing disable-next-line directives from the return", () => {
+  const source = sample("inline-directives.jsx");
+  const fixture = project({ "card.jsx": source }, { [rule]: "error" }, true);
+  const issues = fixture.lint();
+  expect(issues.map((issue) => issue.rule)).toEqual([code, code, code]);
+  expect(fixture.lint("--fix")).toEqual(issues);
+  expect(fixture.read("card.jsx")).toBe(source);
+});
+
 test("follow nested TypeScript wrappers, stop at unrelated calls and preserve CRLF", () => {
   const source = sample("wrappers.tsx", "\r\n");
   const expected = sample("wrappers.fixed.tsx", "\r\n");
