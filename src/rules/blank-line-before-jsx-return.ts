@@ -1,8 +1,21 @@
-import type { Comment, ESTree, Token } from "@oxlint/plugins";
+import type { Comment, ESTree, SourceCode, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 import { isComponentName, isExpressionWrapper, returnsJsxExpression } from "../utils/react.js";
 
 const nextLineDirective = /^\s*(?:eslint|oxlint)-disable-next-line(?:\s|$)/u;
+
+function hasNextLineDirective(sourceCode: SourceCode, anchor: Token | Comment) {
+  // Block directives can appear inside the statement, before its final token.
+  let token: Token | Comment | null = anchor;
+  while(token?.loc.end.line === anchor.loc.end.line) {
+    if(
+      (token.type === "Line" || token.type === "Block")
+      && nextLineDirective.test(token.value)
+    ) return true;
+    token = sourceCode.getTokenBefore(token, { includeComments: true });
+  }
+  return false;
+}
 
 function isReactWrapper(callee: ESTree.Expression) {
   if(
@@ -49,7 +62,7 @@ export default defineRule({
     schema: [],
     messages: {
       blankLine: "Insert a blank line before the JSX return and its leading comments.",
-      directive: "Move the disable-next-line directive directly above the JSX return and leave a blank line before the directive."
+      directive: "Move the disable-next-line directive to its own line immediately above the line it currently targets. Leave a blank line before the directive."
     }
   },
   create({ sourceCode, report }) {
@@ -69,19 +82,15 @@ export default defineRule({
         // Keep trailing comments on the preceding statement and leading comments with the return.
         let anchor: Token | Comment = sourceCode.getTokenBefore(node)!;
         let endLine = anchor.loc.end.line;
-        let hasTrailingDirective = false;
         for(const comment of sourceCode.getCommentsBefore(node)) {
           if(comment.loc.start.line > endLine + 1) return;
-          if(comment.loc.start.line === anchor.loc.end.line) {
-            anchor = comment;
-            if(nextLineDirective.test(comment.value)) hasTrailingDirective = true;
-          }
+          if(comment.loc.start.line === anchor.loc.end.line) anchor = comment;
           endLine = comment.loc.end.line;
         }
         if(node.loc.start.line > endLine + 1) return;
 
         // Inserting a blank line after the directive would change which line it covers.
-        if(hasTrailingDirective) {
+        if(hasNextLineDirective(sourceCode, anchor)) {
           report({ node, messageId: "directive" });
           return;
         }
