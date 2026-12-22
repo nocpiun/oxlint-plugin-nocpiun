@@ -3,6 +3,7 @@ export function Example({ a, b }: { a: boolean, b: boolean }) {
     a
     && b
   ) return <div />;
+
   return <section>
     <br />
          </section>;

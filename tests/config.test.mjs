@@ -135,6 +135,34 @@ test("TypeScript and React rules can be disabled independently", () => {
   expect(react.lint().map((issue) => issue.rule)).toEqual(["nocpiun(jsx-self-closing-spacing)"]);
 });
 
+test("enable component return spacing only with React and stylistic rules", () => {
+  const rule = "@stylistic/padding-line-between-statements";
+  expect(nocpiun().rules[rule]).toBeUndefined();
+  expect(nocpiun({ react: true, stylistic: false }).rules[rule]).toBeUndefined();
+  expect(nocpiun({ nextjs: true }).rules[rule][0]).toBe("error");
+  expect(nocpiun({ react: true, rules: { [rule]: "off" } }).rules[rule]).toBe("off");
+});
+
+test("separate JSX returns and their leading comments from preceding statements", () => {
+  const fixture = project({
+    "card.tsx": sample("component-return.tsx"),
+    "valid.tsx": sample("component-return.valid.tsx")
+  }, { react: true });
+
+  const issues = fixture.lint();
+  expect(issues).toHaveLength(5);
+  for(const issue of issues) {
+    expect(issue).toMatchObject({
+      file: "card.tsx", rule: "@stylistic(padding-line-between-statements)", severity: "error"
+    });
+  }
+
+  fixture.lint("--fix");
+  expect(fixture.read("card.tsx")).toBe(sample("component-return.fixed.tsx"));
+  expect(fixture.read("valid.tsx")).toBe(sample("component-return.valid.tsx"));
+  expect(fixture.lint()).toEqual([]);
+});
+
 test("JSX layout and logical condition fixes converge with third-party rules", () => {
   const fixture = project({
     "app.tsx": sample("layout.tsx")

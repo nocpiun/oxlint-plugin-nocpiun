@@ -73,13 +73,15 @@ The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
+| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style`, `padding-line-between-statements` |
 | `antfu` | `eslint-plugin-antfu` | `consistent-chaining` |
 | `import-js` | `eslint-plugin-import` | `order` |
 | `legibility` | `oxlint-plugin-legibility` | `prefer-guard-clauses`; `no-trivial-wrapper-functions` and `no-unmatched-comments` are `off` |
 | `react-js` | `eslint-plugin-react` | `jsx-uses-vars`, `jsx-closing-bracket-location`, `jsx-closing-tag-location`, `no-deprecated`, `prop-types`, `require-render-return`, `destructuring-assignment`; `jsx-handler-names` is `off` |
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` | `no-derived-state`, `no-chain-state-updates`, `no-event-handler`, and `no-adjust-state-on-prop-change` are `off` |
 | `eslint-js` | `oxlint-plugin-eslint` | Loaded when a project references an `eslint-js/*` rule |
+
+With React and stylistic rules enabled, `@stylistic/padding-line-between-statements` requires a blank line before a component's top-level JSX `return` when another statement precedes it. The fix keeps leading comments with the `return`.
 
 Oxlint's native namespaces are also configured when applicable, including `typescript`, `react`, `nextjs`, `jsx-a11y`, `import`, `eslint`, and `unicorn`.
 
