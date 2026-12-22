@@ -7,9 +7,7 @@ const Card = ((() => {
 }) satisfies React.FC) as React.FC;
 
 const Panel = React.memo((() => {
-  const title = getTitle();
-
-  return <h2>{title}</h2>;
+  const title = getTitle(); return <h2>{title}</h2>;
 }) satisfies React.FC);
 
 const Wrapped = decorate((() => {

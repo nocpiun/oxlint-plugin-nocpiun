@@ -27,13 +27,11 @@ const Message = (function() {
 
 export const Panel = memo(() => {
   const visible = isVisible();
-
   return visible ? <Status /> : null;
 });
 
 export const Field = React.forwardRef(function Field() {
   const name = "title";
-
   /* Keep this with the input. */
   return <input name={name}/>;
 });

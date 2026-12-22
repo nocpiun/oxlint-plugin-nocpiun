@@ -1,12 +1,16 @@
 # `nocpiun/blank-line-before-jsx-return`
 
-Leave a blank line before a component's top-level JSX `return` when another statement precedes it. The fixer keeps leading comments with the `return` and leaves trailing comments on the previous statement.
+Leave a blank line before a JSX `return` and its leading comments when another statement precedes it in the same block. Each nested block and each `switch` case is checked independently. A `return` that starts a block or case needs no blank line.
 
-If inserting a blank line would change the target of an `eslint-disable-next-line` or `oxlint-disable-next-line` directive, the rule reports the missing blank line without applying a fix. This includes block comments inside the preceding statement.
+The rule checks directly defined components with capitalized names and anonymous default exports. TypeScript assertions and `satisfies` preserve a direct definition. Functions passed to calls such as `memo`, `forwardRef`, custom wrappers and `map` are skipped.
 
-Move the directive to its own line immediately above the line it already targets. Leave a blank line before the directive. If the target is a comment such as `// TODO`, keep the directive directly above that comment.
+Each return is checked separately. The rule follows JSX elements and fragments through conditional branches, logical expressions and explicit array elements. It skips non-JSX results such as `null` and `children`, function arguments and array spreads.
 
-The rule checks capitalized function declarations and variables, anonymous default exports, and render functions passed to `memo` or `forwardRef`. TypeScript wrappers such as `satisfies` and `as` preserve the component check.
+## Autofix
+
+The fixer keeps trailing comments with the previous statement and leading comments with the return. It reports the missing blank line without applying a fix when the previous statement shares a line with `return` or when inserting a line could affect a directive. This includes ESLint and Oxlint `disable-next-line`, TypeScript `@ts-ignore` and `@ts-expect-error`, `prettier-ignore`, and coverage `ignore next` comments.
+
+When fixing manually, put the blank line before the whole return block. Keep each directive immediately above its original target, which may be a leading comment or a line inside the JSX expression.
 
 ## ❌ Incorrect
 
@@ -18,8 +22,11 @@ const Card = (() => {
 }) satisfies React.FC;
 
 function Panel() {
-  const ready = isReady();
-  return ready ? <Card /> : null;
+  if(isReady()) {
+    track();
+    return <Card />;
+  }
+  return null;
 }
 
 function Caption() {
@@ -40,10 +47,25 @@ const Card = (() => {
 }) satisfies React.FC;
 
 function Panel() {
-  const ready = isReady();
+  if(isReady()) {
+    track();
 
-  return ready ? <Card /> : null;
+    return <Card />;
+  }
+  return null;
 }
+
+function Empty() {
+  if(isEmpty()) {
+    return <span>Empty</span>;
+  }
+  return null;
+}
+
+const Wrapped = decorate(() => {
+  const title = getTitle();
+  return <h2>{title}</h2>;
+});
 
 function Caption() {
   const title = "Build";

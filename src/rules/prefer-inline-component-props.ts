@@ -1,5 +1,6 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+import { enclosingFunction, isComponentName } from "../utils/react.js";
 
 type Component = ESTree.Function | ESTree.ArrowFunctionExpression;
 type Declaration = ESTree.TSInterfaceDeclaration | ESTree.TSTypeAliasDeclaration;
@@ -20,7 +21,7 @@ function getComponent(parameter: ESTree.Node) {
     ? fn.id
     : fn.parent.type === "VariableDeclarator" ? fn.parent.id : null
   );
-  if(name?.type !== "Identifier" || !/^[A-Z]/.test(name.name)) return;
+  if(name?.type !== "Identifier" || !isComponentName(name.name)) return;
 
   return fn;
 }
@@ -79,16 +80,8 @@ export default defineRule({
       if(parent.type === "ArrowFunctionExpression") components.add(parent);
       if(parent.type !== "ReturnStatement") return;
 
-      for(let current: ESTree.Node | null = parent.parent; current; current = current.parent) {
-        if(
-          current.type === "ArrowFunctionExpression"
-          || current.type === "FunctionDeclaration"
-          || current.type === "FunctionExpression"
-        ) {
-          components.add(current);
-          return;
-        }
-      }
+      const fn = enclosingFunction(parent);
+      if(fn) components.add(fn);
     }
 
     function check(declaration: Declaration) {

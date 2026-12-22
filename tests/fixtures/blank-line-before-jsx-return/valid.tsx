@@ -60,9 +60,21 @@ export function NoMarkup() {
 }
 
 export function Nested() {
+  const title = getTitle();
   if(isReady()) {
-    const title = getTitle();
+    // First statement in the block.
     return <h2>{title}</h2>;
   }
   return null;
+}
+
+export function Fallback() {
+  if(isReady()) return <div />;
+  const fallback = getFallback();
+  return fallback;
+}
+
+export function Spread() {
+  const ready = isReady();
+  return [...(ready ? [<div key="item"/>] : [])];
 }

@@ -46,7 +46,7 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
-| [`blank-line-before-jsx-return`](./rules/blank-line-before-jsx-return.md) | Require a blank line before a component's top-level JSX return. | error | React and stylistic rules |
+| [`blank-line-before-jsx-return`](./rules/blank-line-before-jsx-return.md) | Separate JSX returns from preceding statements in each component block. | error | React and stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
 | [`prefer-function-component`](./rules/prefer-function-component.md) | Require declarations for directly exported React components. | error | React rules |

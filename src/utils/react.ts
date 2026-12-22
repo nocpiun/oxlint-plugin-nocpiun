@@ -4,6 +4,16 @@ export function isComponentName(name: string) {
   return /^[A-Z]/.test(name);
 }
 
+export function enclosingFunction(node: ESTree.Node) {
+  for(let current: ESTree.Node | null = node.parent; current; current = current.parent) {
+    if(
+      current.type === "ArrowFunctionExpression"
+      || current.type === "FunctionDeclaration"
+      || current.type === "FunctionExpression"
+    ) return current;
+  }
+}
+
 export function isExpressionWrapper(node: ESTree.Node) {
   return (
     node.type === "TSAsExpression"

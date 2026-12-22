@@ -1,83 +1,69 @@
 import type { Comment, ESTree, SourceCode, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { isComponentName, isExpressionWrapper, returnsJsxExpression } from "../utils/react.js";
+import { enclosingFunction, isComponentName, isExpressionWrapper, returnsJsxExpression } from "../utils/react.js";
 
-const nextLineDirective = /^\s*(?:eslint|oxlint)-disable-next-line(?:\s|$)/u;
+const lineDirective = /^\s*(?:[*/]+\s*)?(?:(?:eslint|oxlint)-disable-next-line|@ts-(?:ignore|expect-error)|prettier-ignore)\b/mu;
+const coverageDirective = /^\s*(?:[*/]+\s*)?(?:istanbul|v8|c8)\s+ignore\s+next\b(?:\s+(\d+))?/mu;
 
-function hasNextLineDirective(sourceCode: SourceCode, anchor: Token | Comment) {
-  // Block directives can appear inside the statement, before its final token.
-  let token: Token | Comment | null = anchor;
-  while(token?.loc.end.line === anchor.loc.end.line) {
-    if(
-      (token.type === "Line" || token.type === "Block")
-      && nextLineDirective.test(token.value)
-    ) return true;
-    token = sourceCode.getTokenBefore(token, { includeComments: true });
+function directiveRanges(sourceCode: SourceCode) {
+  const ranges: { start: number, end: number }[] = [];
+  for(const { value, loc } of sourceCode.getAllComments()) {
+    const coverage = coverageDirective.exec(value);
+    if(!coverage && !lineDirective.test(value)) continue;
+
+    // Inserting after the last covered line is safe, inserting before it shifts the target.
+    const start = loc.end.line;
+    ranges.push({ start, end: start + Number(coverage?.[1] ?? 1) });
   }
+  return ranges;
+}
+
+function hasPreviousStatement(node: ESTree.ReturnStatement) {
+  const { parent } = node;
+  if(parent.type === "BlockStatement") return parent.body[0] !== node;
+  if(parent.type === "SwitchCase") return parent.consequent[0] !== node;
   return false;
 }
 
-function isReactWrapper(callee: ESTree.Expression) {
-  if(
-    callee.type === "MemberExpression"
-    && !callee.computed
-    && callee.object.type === "Identifier"
-    && callee.object.name === "React"
-    && callee.property.type === "Identifier"
-  ) callee = callee.property;
+function isComponentReturn(node: ESTree.ReturnStatement) {
+  if(!node.argument || !returnsJsxExpression(node.argument)) return false;
+  const fn = enclosingFunction(node);
+  if(!fn) return false;
+  if(fn.type === "FunctionDeclaration" && fn.id) return isComponentName(fn.id.name);
 
-  return callee.type === "Identifier" && (callee.name === "memo" || callee.name === "forwardRef");
-}
-
-function isComponentFunction(node: ESTree.Node) {
-  if(node.type === "FunctionDeclaration") {
-    return node.id ? isComponentName(node.id.name) : node.parent.type === "ExportDefaultDeclaration";
-  }
-  if(
-    node.type !== "FunctionExpression"
-    && node.type !== "ArrowFunctionExpression"
-  ) return false;
-
-  let expression: ESTree.Node = node;
+  // Type assertions preserve a direct definition. A call introduces a callback boundary.
+  let expression: ESTree.Node = fn;
   while(expression.parent && isExpressionWrapper(expression.parent)) {
     expression = expression.parent;
   }
   const { parent } = expression;
-  if(parent.type === "VariableDeclarator") {
-    return parent.init === expression && parent.id.type === "Identifier" && isComponentName(parent.id.name);
-  }
-  if(parent.type === "ExportDefaultDeclaration") return !node.id;
+  if(parent.type === "ExportDefaultDeclaration") return !fn.id;
   return (
-    parent.type === "CallExpression"
-    && parent.arguments[0] === expression
-    && isReactWrapper(parent.callee)
+    parent.type === "VariableDeclarator"
+    && parent.init === expression
+    && parent.id.type === "Identifier"
+    && isComponentName(parent.id.name)
   );
 }
 
 export default defineRule({
   meta: {
     type: "layout",
-    docs: { description: "Require a blank line before a component's top-level JSX return." },
+    docs: { description: "Require a blank line before a JSX return that follows another statement in a component." },
     fixable: "whitespace",
     schema: [],
     messages: {
       blankLine: "Insert a blank line before the JSX return and its leading comments.",
-      directive: "Move the disable-next-line directive to its own line immediately above the line it currently targets. Leave a blank line before the directive."
+      manual: "Insert a blank line before the JSX return and its leading comments. Keep any directive immediately above its original target."
     }
   },
   create({ sourceCode, report }) {
     const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
+    let ranges: ReturnType<typeof directiveRanges> | undefined;
 
     return {
       ReturnStatement(node) {
-        const block = node.parent;
-        if(
-          block.type !== "BlockStatement"
-          || block.body[0] === node
-          || !node.argument
-          || !isComponentFunction(block.parent)
-          || !returnsJsxExpression(node.argument)
-        ) return;
+        if(!hasPreviousStatement(node) || !isComponentReturn(node)) return;
 
         // Keep trailing comments on the preceding statement and leading comments with the return.
         let anchor: Token | Comment = sourceCode.getTokenBefore(node)!;
@@ -89,20 +75,21 @@ export default defineRule({
         }
         if(node.loc.start.line > endLine + 1) return;
 
-        // Inserting a blank line after the directive would change which line it covers.
-        if(hasNextLineDirective(sourceCode, anchor)) {
-          report({ node, messageId: "directive" });
+        // Never split a shared line or insert a blank line inside a directive's range.
+        const line = anchor.loc.end.line;
+        ranges ??= directiveRanges(sourceCode);
+        if(
+          line === node.loc.start.line
+          || ranges.some(({ start, end }) => start <= line && line < end)
+        ) {
+          report({ node, messageId: "manual" });
           return;
         }
 
         report({
           node,
           messageId: "blankLine",
-          fix(fixer) {
-            if(anchor.loc.end.line < node.loc.start.line) return fixer.insertTextAfter(anchor, newline);
-            const indent = sourceCode.lines[node.loc.start.line - 1].match(/^\s*/)?.[0] ?? "";
-            return fixer.replaceTextRange([anchor.range[1], node.range[0]], newline + newline + indent);
-          }
+          fix: (fixer) => fixer.insertTextAfter(anchor, newline)
         });
       }
     };
