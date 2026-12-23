@@ -57,8 +57,11 @@ export default defineRule({
       ExportDefaultDeclaration(node) {
         if(node.parent.type !== "Program") return;
         const value = unwrap(node.declaration);
-        if(value.type === "Identifier") exported.add(value.name);
-        else direct.add(value);
+        if(value.type === "Identifier") {
+          exported.add(value.name);
+        } else {
+          direct.add(value);
+        }
       },
       "Program:exit"() {
         for(const name of exported) {

@@ -70,7 +70,9 @@ export default defineRule({
           const sameLine = left.loc.end.line === right.loc.start.line;
           if(text === " ") {
             if(sameLine && right.range[0] > left.range[1]) return;
-          } else if(!sameLine) return;
+          } else if(!sameLine) {
+            return;
+          }
 
           edits.push({ start: left.range[1], end: right.range[0], text });
         }
