@@ -46,7 +46,9 @@ export function project(files, options, standalone = false) {
       expect(stderr).toBe("");
 
       const { diagnostics } = JSON.parse(stdout);
-      for(const entry of diagnostics) expect(entry.code, entry.message).toBeTruthy();
+      for(const entry of diagnostics) {
+        expect(entry.code, entry.message).toBeTruthy();
+      }
 
       return diagnostics.map((entry) => ({
         rule: entry.code,

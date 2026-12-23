@@ -108,7 +108,9 @@ export default defineRule({
             statement.parent?.type === "CallExpression"
             && statement.parent.arguments[0] === statement
             && components.has(statement.parent)
-          ) statement = statement.parent;
+          ) {
+            statement = statement.parent;
+          }
           if(statement.parent?.type === "VariableDeclarator") statement = statement.parent.parent;
           if(
             statement.parent?.type === "ExportNamedDeclaration"
@@ -141,7 +143,9 @@ export default defineRule({
       },
       "Program:exit"() {
         const components = getComponents();
-        for(const declaration of declarations) check(declaration, components);
+        for(const declaration of declarations) {
+          check(declaration, components);
+        }
       }
     };
   })

@@ -47,7 +47,7 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
 | [`blank-line-before-component-return`](./rules/blank-line-before-component-return.md) | Separate component returns and their leading comments from preceding statements. | error | React and stylistic rules |
-| [`if-else-braces`](./rules/if-else-braces.md) | Require braces on every branch of an `if`/`else` chain. | error | Stylistic rules |
+| [`control-statement-braces`](./rules/control-statement-braces.md) | Require braces around loop bodies and every branch of an `if`/`else` chain. | error | Stylistic rules |
 | [`jsx-condition-parens`](./rules/jsx-condition-parens.md) | Parenthesize compound conditions before `&&` in JSX. | error | React and stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
@@ -92,7 +92,7 @@ The preset loads these external plugins and configures the listed rules.
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` | `no-derived-state`, `no-chain-state-updates`, `no-event-handler`, and `no-adjust-state-on-prop-change` are `off` |
 | `eslint-js` | `oxlint-plugin-eslint` | Registered when a project configures an `eslint-js/*` rule. |
 
-[`nocpiun/if-else-braces`](./rules/if-else-braces.md) reuses the `no-restricted-syntax` implementation from `oxlint-plugin-eslint` under its own rule ID. Project selectors and file overrides for `eslint-js/no-restricted-syntax` leave brace checks intact.
+[`nocpiun/control-statement-braces`](./rules/control-statement-braces.md) reuses the `no-restricted-syntax` implementation from `oxlint-plugin-eslint` under its own rule ID. Project selectors and file overrides for `eslint-js/no-restricted-syntax` leave brace checks intact.
 
 Oxlint's native namespaces are also configured when applicable, including `typescript`, `react`, `nextjs`, `jsx-a11y`, `import`, `eslint`, and `unicorn`.
 

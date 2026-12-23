@@ -22,15 +22,22 @@ export const stylisticRules: DummyRuleMap = {
     }
   }],
   "@stylistic/brace-style": ["error", "1tbs", { allowSingleLine: true }],
-  "nocpiun/if-else-braces": "error",
+  "nocpiun/control-statement-braces": "error",
   "@stylistic/curly-newline": ["error", {
     consistent: true,
     IfStatementConsequent: "always",
-    IfStatementAlternative: "always"
+    IfStatementAlternative: "always",
+    WhileStatement: "always",
+    DoWhileStatement: "always",
+    ForStatement: "always",
+    ForInStatement: "always",
+    ForOfStatement: "always"
   }],
   "@stylistic/arrow-parens": ["error", "always"],
   "@stylistic/implicit-arrow-linebreak": ["error", "beside"],
-  "@stylistic/nonblock-statement-body-position": ["error", "beside"],
+  "@stylistic/nonblock-statement-body-position": ["error", "beside", {
+    overrides: { while: "any", do: "any", for: "any" }
+  }],
   "@stylistic/no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],
   "@stylistic/operator-linebreak": ["error", "after", {
     overrides: {

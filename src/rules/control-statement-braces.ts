@@ -8,7 +8,7 @@ export default defineRule({
   ...restrictedSyntax,
   meta: {
     ...restrictedSyntax.meta,
-    docs: { description: "Require braces around every branch of an if-else chain." },
+    docs: { description: "Require braces around loop bodies and every branch of an if-else chain." },
     defaultOptions: [{
       // Match both a branch with an else and a final else if without one.
       selector: "IfStatement:matches([alternate], .alternate) > .consequent:not(BlockStatement)",
@@ -16,6 +16,9 @@ export default defineRule({
     }, {
       selector: "IfStatement > .alternate:not(BlockStatement, IfStatement)",
       message: "Use braces around the else body."
+    }, {
+      selector: ":matches(WhileStatement, DoWhileStatement, ForStatement, ForInStatement, ForOfStatement) > .body:not(BlockStatement)",
+      message: "Use braces around the loop body."
     }]
   }
 });
