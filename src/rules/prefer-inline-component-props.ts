@@ -1,29 +1,8 @@
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
+import { detectComponents, isFunction } from "../utils/react.js";
 
-type Component = ESTree.Function | ESTree.ArrowFunctionExpression;
 type Declaration = ESTree.TSInterfaceDeclaration | ESTree.TSTypeAliasDeclaration;
-
-function getComponent(parameter: ESTree.Node) {
-  if(parameter.type !== "ObjectPattern" && parameter.type !== "Identifier") return;
-
-  const fn = parameter.parent;
-  if(
-    fn.type !== "FunctionDeclaration"
-    && fn.type !== "FunctionExpression"
-    && fn.type !== "ArrowFunctionExpression"
-  ) return;
-  if(fn.typeParameters || fn.params.length !== 1 || fn.params[0] !== parameter) return;
-
-  const name = (
-    fn.type === "FunctionDeclaration"
-    ? fn.id
-    : fn.parent.type === "VariableDeclarator" ? fn.parent.id : null
-  );
-  if(name?.type !== "Identifier" || !/^[A-Z]/.test(name.name)) return;
-
-  return fn;
-}
 
 function getSimpleProps(declaration: Declaration) {
   if(
@@ -54,6 +33,30 @@ function getSimpleProps(declaration: Declaration) {
   return body;
 }
 
+function isForwardRef(node: ESTree.Node, sourceCode: SourceCode) {
+  if(node.type !== "CallExpression") return false;
+  const { callee } = node;
+  if(callee.type === "Identifier") {
+    const reference = sourceCode.getScope(callee).references.find(({ identifier }) => identifier === callee);
+    if(!reference?.resolved) return callee.name === "forwardRef";
+    const specifier = reference.resolved.defs[0]?.node;
+    if(specifier?.type !== "ImportSpecifier") return false;
+    const { imported, parent } = specifier;
+    return (
+      parent.type === "ImportDeclaration"
+      && parent.source.value === "react"
+      && parent.importKind !== "type"
+      && specifier.importKind !== "type"
+      && (imported.type === "Identifier" ? imported.name : imported.value) === "forwardRef"
+    );
+  }
+  return (
+    callee.type === "MemberExpression"
+    && callee.property.type === "Identifier"
+    && callee.property.name === "forwardRef"
+  );
+}
+
 export default defineRule({
   meta: {
     type: "suggestion",
@@ -62,36 +65,10 @@ export default defineRule({
     schema: [],
     messages: { inline: "Inline {{name}} in the component parameter. It is only used here." }
   },
-  create({ sourceCode, report }) {
+  create: detectComponents(({ sourceCode, report }, getComponents) => {
     const declarations: Declaration[] = [];
-    const components = new Set<Component>();
 
-    // Only count JSX that the function returns, not JSX in nested callbacks.
-    function trackReturn(jsx: ESTree.JSXElement | ESTree.JSXFragment) {
-      let parent = jsx.parent;
-      while(
-        parent.type === "ConditionalExpression"
-        || parent.type === "LogicalExpression"
-        || parent.type === "TSAsExpression"
-        || parent.type === "TSSatisfiesExpression"
-      ) parent = parent.parent;
-
-      if(parent.type === "ArrowFunctionExpression") components.add(parent);
-      if(parent.type !== "ReturnStatement") return;
-
-      for(let current: ESTree.Node | null = parent.parent; current; current = current.parent) {
-        if(
-          current.type === "ArrowFunctionExpression"
-          || current.type === "FunctionDeclaration"
-          || current.type === "FunctionExpression"
-        ) {
-          components.add(current);
-          return;
-        }
-      }
-    }
-
-    function check(declaration: Declaration) {
+    function check(declaration: Declaration, components: ReadonlySet<ESTree.Node>) {
       const body = getSimpleProps(declaration);
       if(!body) return;
 
@@ -108,8 +85,15 @@ export default defineRule({
         || type.parent.type !== "TSTypeAnnotation"
       ) return;
 
-      const component = getComponent(type.parent.parent);
-      if(!component || !components.has(component)) return;
+      const parameter = type.parent.parent;
+      if(parameter.type !== "ObjectPattern" && parameter.type !== "Identifier") return;
+      const fn = parameter.parent;
+      if(!isFunction(fn) || fn.typeParameters || fn.params[0] !== parameter) return;
+      if(!components.has(fn)) return;
+      if(
+        fn.params.length > 2
+        || (fn.params.length === 2 && !isForwardRef(fn.parent, sourceCode))
+      ) return;
       // A parameter can shadow the symbol in a type query after inlining.
       if(sourceCode.getTokens(body).some((token) => token.value === "this" || token.value === "typeof")) return;
 
@@ -119,7 +103,12 @@ export default defineRule({
         data: { name: declaration.id.name },
         fix(fixer) {
           // Moving a type into a nested scope can change how its names resolve.
-          let statement: ESTree.Node = component;
+          let statement: ESTree.Node = fn;
+          while(
+            statement.parent?.type === "CallExpression"
+            && statement.parent.arguments[0] === statement
+            && components.has(statement.parent)
+          ) statement = statement.parent;
           if(statement.parent?.type === "VariableDeclarator") statement = statement.parent.parent;
           if(
             statement.parent?.type === "ExportNamedDeclaration"
@@ -150,11 +139,10 @@ export default defineRule({
       TSTypeAliasDeclaration(node) {
         declarations.push(node);
       },
-      JSXElement: trackReturn,
-      JSXFragment: trackReturn,
       "Program:exit"() {
-        for(const declaration of declarations) check(declaration);
+        const components = getComponents();
+        for(const declaration of declarations) check(declaration, components);
       }
     };
-  }
+  })
 });

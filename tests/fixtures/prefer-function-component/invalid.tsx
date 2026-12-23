@@ -1,9 +1,10 @@
-const Component = class {};
+import { Component, PureComponent } from "react";
 
 export const ArrowComponent = () => {
   if(true) {
     return <div />;
   }
+
   return null;
 };
 export const FunctionExpression = function() {
@@ -26,18 +27,18 @@ export const ClassExpression = class extends Component {
 const ReferencedArrow = () => <div />;
 export { ReferencedArrow };
 
-export class RenderMethodClass {
+export class RenderMethodClass extends PureComponent {
   render() {
     return <div />;
   }
 }
 
-export class RenderFieldClass {
+export class RenderFieldClass extends Component {
   render = () => <div />;
 }
 
-const badge = () => <span />;
-export { badge as Badge };
+const Badge = () => <span />;
+export { Badge as badge };
 
 export const FragmentComponent = () => <></>;
 export const AsyncComponent = async () => <main />;

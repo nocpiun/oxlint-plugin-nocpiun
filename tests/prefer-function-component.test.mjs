@@ -12,7 +12,7 @@ test("reject directly exported arrow, function and class components", () => {
   const issues = fixture.lint();
 
   expect(issues.map((issue) => issue.rule)).toEqual(Array(11).fill("nocpiun(prefer-function-component)"));
-  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 9, 12, 14, 20, 26, 29, 35, 39, 42, 43]);
+  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 10, 13, 15, 21, 27, 30, 36, 40, 43, 44]);
 });
 
 test("handle default export references, anonymous default classes and deduplication", () => {
@@ -22,7 +22,7 @@ test("handle default export references, anonymous default classes and deduplicat
       "export default ReferencedDefault;"
     ].join("\n"),
     "default-class.tsx": [
-      "class Component {}",
+      "import { Component } from \"react\";",
       "export default class extends Component {",
       "  render() {",
       "    return <div />;",
@@ -53,7 +53,7 @@ test("handle default export references, anonymous default classes and deduplicat
   ]);
 });
 
-test("ignore components wrapped by a function and allow declarations", () => {
+test("allow wrapped components, declarations and unrelated classes", () => {
   const fixture = project({ "valid.tsx": sample("valid.tsx") }, reactOptions);
   expect(fixture.lint()).toEqual([]);
 });
@@ -73,4 +73,23 @@ test("is only enabled when React rules are enabled and can be disabled for a pro
     rules: { "import/no-anonymous-default-export": "off" }
   });
   expect(noReact.lint()).toEqual([]);
+});
+
+test("reject local and exported classes detected by eslint-plugin-react regardless of render", () => {
+  const fixture = project({ "classes.tsx": sample("classes.tsx") }, {
+    "nocpiun/prefer-function-component": "error"
+  }, true);
+  const issues = fixture.lint();
+  expect(issues.map((issue) => issue.rule)).toEqual(Array(6).fill("nocpiun(prefer-function-component)"));
+  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([4, 8, 12, 20, 24, 37]);
+});
+
+test("use the plugin's local component identity before filtering top-level exports", () => {
+  const fixture = project({ "exports.tsx": sample("exports.tsx") }, {
+    "nocpiun/prefer-function-component": "error"
+  }, true);
+  const issues = fixture.lint();
+  expect(issues).toEqual([
+    { rule: "nocpiun(prefer-function-component)", file: "exports.tsx", line: 14, severity: "error" }
+  ]);
 });

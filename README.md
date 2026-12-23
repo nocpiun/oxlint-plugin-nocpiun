@@ -46,15 +46,24 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
+| [`blank-line-before-component-return`](./rules/blank-line-before-component-return.md) | Separate component returns and their leading comments from preceding statements. | error | React and stylistic rules |
 | [`if-else-braces`](./rules/if-else-braces.md) | Require braces on every branch of an `if`/`else` chain. | error | Stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
-| [`prefer-function-component`](./rules/prefer-function-component.md) | Require declarations for directly exported React components. | error | React rules |
+| [`prefer-function-component`](./rules/prefer-function-component.md) | Require function declarations for direct component exports and disallow React classes. | error | React rules |
 | [`multiline-condition`](./rules/multiline-condition.md) | Format multiline logical conditions. | warn | Stylistic rules |
 | [`multiline-ternary`](./rules/multiline-ternary.md) | Format multiline ternary operators. | error | Stylistic rules |
 | [`multiline-ternary-parens`](./rules/multiline-ternary-parens.md) | Wrap multiline ternary expressions. | error | Stylistic rules |
 | [`multiline-union-type`](./rules/multiline-union-type.md) | Wrap direct multiline type-alias unions. | error | Stylistic rules |
 | [`tailwind-class-order`](./rules/tailwind-class-order.md) | Enforce configured Tailwind class and variant order. | error | `tailwind: true` |
+
+### React component detection
+
+The three component rules use [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) to identify components. Its detection can include functions that return only `null` or mix JSX with other values. It may miss functions wrapped in `as` or `satisfies` expressions.
+
+The plugin recognizes `memo` and `forwardRef`. For other wrappers or local aliases, pass `settings: { componentWrapperFunctions: ["observer", "cache"] }` to the preset.
+
+### Standalone plugin
 
 To register only the custom rules, use the plugin directly.
 
