@@ -1,4 +1,4 @@
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 import { detectComponents, isFunction } from "../utils/react.js";
 
@@ -33,10 +33,22 @@ function getSimpleProps(declaration: Declaration) {
   return body;
 }
 
-function isForwardRef(node: ESTree.Node) {
+function isForwardRef(node: ESTree.Node, sourceCode: SourceCode) {
   if(node.type !== "CallExpression") return false;
   const { callee } = node;
-  if(callee.type === "Identifier") return callee.name === "forwardRef";
+  if(callee.type === "Identifier") {
+    const reference = sourceCode.getScope(callee).references.find(({ identifier }) => identifier === callee);
+    const specifier = reference?.resolved?.defs[0]?.node;
+    if(specifier?.type !== "ImportSpecifier") return callee.name === "forwardRef";
+    const { imported, parent } = specifier;
+    return (
+      parent.type === "ImportDeclaration"
+      && parent.source.value === "react"
+      && parent.importKind !== "type"
+      && specifier.importKind !== "type"
+      && (imported.type === "Identifier" ? imported.name : imported.value) === "forwardRef"
+    );
+  }
   return (
     callee.type === "MemberExpression"
     && callee.property.type === "Identifier"
@@ -77,7 +89,10 @@ export default defineRule({
       const fn = parameter.parent;
       if(!isFunction(fn) || fn.typeParameters || fn.params[0] !== parameter) return;
       if(!components.has(fn)) return;
-      if(fn.params.length > (isForwardRef(fn.parent) ? 2 : 1)) return;
+      if(
+        fn.params.length > 2
+        || (fn.params.length === 2 && !isForwardRef(fn.parent, sourceCode))
+      ) return;
       // A parameter can shadow the symbol in a type query after inlining.
       if(sourceCode.getTokens(body).some((token) => token.value === "this" || token.value === "typeof")) return;
 
