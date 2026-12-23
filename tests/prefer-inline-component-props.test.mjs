@@ -48,11 +48,11 @@ test("inline props for a configured forwardRef alias and preserve the typed ref"
   expect(fixture.lint()).toEqual([]);
 });
 
-test("skip two-parameter callbacks for shadowed aliases, other libraries and memo", () => {
+test("skip two-parameter callbacks for non-React forwardRef bindings, shadowed aliases and memo", () => {
   const source = sample("other-wrappers.tsx");
   const fixture = project({ "other.tsx": source }, {
     react: true,
-    settings: { componentWrapperFunctions: ["withRef", "otherRef", "cache"] }
+    settings: { componentWrapperFunctions: ["forwardRef", "withRef", "otherRef", "cache"] }
   });
   expect(fixture.lint()).toEqual([]);
   expect(fixture.lint("--fix")).toEqual([]);

@@ -1,5 +1,11 @@
 import { forwardRef as withRef, memo as cache } from "react";
 import { forwardRef as otherRef } from "other";
+import forwardRef from "./helper";
+
+type RowProps = { label: string };
+export const Row = forwardRef(({ label }: RowProps, index: number) => (
+  <span>{index}. {label}</span>
+));
 
 type Wrapper = typeof withRef;
 type LocalProps = { label: string };

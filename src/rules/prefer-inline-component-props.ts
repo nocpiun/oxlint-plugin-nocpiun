@@ -38,8 +38,9 @@ function isForwardRef(node: ESTree.Node, sourceCode: SourceCode) {
   const { callee } = node;
   if(callee.type === "Identifier") {
     const reference = sourceCode.getScope(callee).references.find(({ identifier }) => identifier === callee);
-    const specifier = reference?.resolved?.defs[0]?.node;
-    if(specifier?.type !== "ImportSpecifier") return callee.name === "forwardRef";
+    if(!reference?.resolved) return callee.name === "forwardRef";
+    const specifier = reference.resolved.defs[0]?.node;
+    if(specifier?.type !== "ImportSpecifier") return false;
     const { imported, parent } = specifier;
     return (
       parent.type === "ImportDeclaration"
