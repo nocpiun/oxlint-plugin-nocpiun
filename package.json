@@ -2,7 +2,7 @@
   "name": "oxlint-plugin-nocpiun",
   "version": "0.2.3",
   "description": "Oxlint ruleset for my projects.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nocpiun/oxlint-plugin-nocpiun.git"
