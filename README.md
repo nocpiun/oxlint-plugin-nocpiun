@@ -48,6 +48,7 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 | --- | --- | --- | --- |
 | [`blank-line-before-component-return`](./rules/blank-line-before-component-return.md) | Separate component returns and their leading comments from preceding statements. | error | React and stylistic rules |
 | [`if-else-braces`](./rules/if-else-braces.md) | Require braces on every branch of an `if`/`else` chain. | error | Stylistic rules |
+| [`jsx-condition-parens`](./rules/jsx-condition-parens.md) | Parenthesize compound conditions before `&&` in JSX. | error | React and stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
 | [`prefer-function-component`](./rules/prefer-function-component.md) | Require function declarations for direct component exports and disallow React classes. | error | React rules |
