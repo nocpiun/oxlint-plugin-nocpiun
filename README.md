@@ -46,15 +46,25 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
+| [`blank-line-before-component-return`](./rules/blank-line-before-component-return.md) | Separate component returns and their leading comments from preceding statements. | error | React and stylistic rules |
+| [`if-else-braces`](./rules/if-else-braces.md) | Require braces on every branch of an `if`/`else` chain. | error | Stylistic rules |
 | [`jsx-condition-parens`](./rules/jsx-condition-parens.md) | Parenthesize compound conditions before `&&` in JSX. | error | React and stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
-| [`prefer-function-component`](./rules/prefer-function-component.md) | Require declarations for directly exported React components. | error | React rules |
+| [`prefer-function-component`](./rules/prefer-function-component.md) | Require function declarations for direct component exports and disallow React classes. | error | React rules |
 | [`multiline-condition`](./rules/multiline-condition.md) | Format multiline logical conditions. | warn | Stylistic rules |
 | [`multiline-ternary`](./rules/multiline-ternary.md) | Format multiline ternary operators. | error | Stylistic rules |
 | [`multiline-ternary-parens`](./rules/multiline-ternary-parens.md) | Wrap multiline ternary expressions. | error | Stylistic rules |
 | [`multiline-union-type`](./rules/multiline-union-type.md) | Wrap direct multiline type-alias unions. | error | Stylistic rules |
 | [`tailwind-class-order`](./rules/tailwind-class-order.md) | Enforce configured Tailwind class and variant order. | error | `tailwind: true` |
+
+### React component detection
+
+The three component rules use [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) to identify components. Its detection can include functions that return only `null` or mix JSX with other values. It may miss functions wrapped in `as` or `satisfies` expressions.
+
+The plugin recognizes `memo` and `forwardRef`. For other wrappers or local aliases, pass `settings: { componentWrapperFunctions: ["observer", "cache"] }` to the preset.
+
+### Standalone plugin
 
 To register only the custom rules, use the plugin directly.
 
@@ -74,13 +84,15 @@ The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
+| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `curly-newline`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
 | `antfu` | `eslint-plugin-antfu` | `consistent-chaining` |
 | `import-js` | `eslint-plugin-import` | `order` |
 | `legibility` | `oxlint-plugin-legibility` | `prefer-guard-clauses`; `no-trivial-wrapper-functions` and `no-unmatched-comments` are `off` |
 | `react-js` | `eslint-plugin-react` | `jsx-uses-vars`, `jsx-closing-bracket-location`, `jsx-closing-tag-location`, `no-deprecated`, `prop-types`, `require-render-return`, `destructuring-assignment`; `jsx-handler-names` is `off` |
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` | `no-derived-state`, `no-chain-state-updates`, `no-event-handler`, and `no-adjust-state-on-prop-change` are `off` |
-| `eslint-js` | `oxlint-plugin-eslint` | Loaded when a project references an `eslint-js/*` rule |
+| `eslint-js` | `oxlint-plugin-eslint` | Registered when a project configures an `eslint-js/*` rule. |
+
+[`nocpiun/if-else-braces`](./rules/if-else-braces.md) reuses the `no-restricted-syntax` implementation from `oxlint-plugin-eslint` under its own rule ID. Project selectors and file overrides for `eslint-js/no-restricted-syntax` leave brace checks intact.
 
 Oxlint's native namespaces are also configured when applicable, including `typescript`, `react`, `nextjs`, `jsx-a11y`, `import`, `eslint`, and `unicorn`.
 

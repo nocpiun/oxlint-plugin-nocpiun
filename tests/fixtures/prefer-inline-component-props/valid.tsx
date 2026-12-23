@@ -1,3 +1,4 @@
+import { forwardRef, memo } from "react";
 import type { Imported } from "./types";
 export interface PublicProps { title: string }
 type PublicAlias = { title: string };
@@ -27,3 +28,17 @@ function J(p: Recursive) { return <div />; }
 function nonComponent(p: Simple) { return <div />; }
 function Make(p: Plain) { return () => <div />; }
 function Inline({ id }: { id: string }) { return <p>{id}</p>; }
+
+type RefType = { current: string };
+const WithRefParam = forwardRef((props, ref: RefType) => <div />);
+
+type SecondProps = { value: string };
+const WithExtra = memo((props: SecondProps, second) => <span />);
+
+type CallbackProps = { value: string };
+const WithCompare = memo(() => <span />, (props: CallbackProps) => <span />);
+
+type UtilityProps = { active: boolean };
+function Label({ active }: UtilityProps) {
+  return (active && <i />) ? "yes" : "no";
+}

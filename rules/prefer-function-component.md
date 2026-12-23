@@ -1,21 +1,23 @@
 # `nocpiun/prefer-function-component`
 
-Requires directly exported React components to use function declarations.
+Use function declarations for directly exported [function components](../README.md#react-component-detection), including anonymous default exports. Wrapped exports such as `memo(...)` and `forwardRef(...)` are allowed, as are local function expressions and arrows.
 
-Reports directly exported arrow functions and function expressions that return JSX, as well as exported React class components (classes extending `Component` or `PureComponent`, or defining a non-static `render` method or field that returns JSX, including class expressions assigned to exported variables).
+The rule checks the local definition for named and default exports. An export alias does not affect component detection. For example, if `Badge` is an arrow component, `export { Badge as badge }` still exposes it directly.
 
-Named arrow functions and function expressions are checked only when their component name is PascalCase: named re-exports use the exported alias (for example `export { badge as Badge }` is reported, while `export { Badge as badge }` is skipped), and default identifier exports (`export default Card` or `export { Card as default }`) use the local name. Lowercase helpers and custom hooks are skipped, while anonymous default arrow/function expressions returning JSX and exported React class components are reported regardless of name. Components wrapped in a call such as `memo(...)` and unexported components are left alone.
+The rule forbids all class declarations and expressions that `eslint-plugin-react` identifies as React components, including local classes. Detection does not require a `render` method.
 
 ## ❌ Incorrect
 
 ```tsx
+import React from "react";
+
 export const Card = () => <div />;
 
 export const Panel = function() {
   return <section />;
 };
 
-export class Legacy extends React.Component {
+class Legacy extends React.Component {
   render() {
     return <div />;
   }
@@ -25,6 +27,8 @@ export class Legacy extends React.Component {
 ## ✅ Correct
 
 ```tsx
+import { memo } from "react";
+
 export function Card() {
   return <div />;
 }

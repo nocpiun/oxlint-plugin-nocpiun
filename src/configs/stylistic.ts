@@ -22,6 +22,12 @@ export const stylisticRules: DummyRuleMap = {
     }
   }],
   "@stylistic/brace-style": ["error", "1tbs", { allowSingleLine: true }],
+  "nocpiun/if-else-braces": "error",
+  "@stylistic/curly-newline": ["error", {
+    consistent: true,
+    IfStatementConsequent: "always",
+    IfStatementAlternative: "always"
+  }],
   "@stylistic/arrow-parens": ["error", "always"],
   "@stylistic/implicit-arrow-linebreak": ["error", "beside"],
   "@stylistic/nonblock-statement-body-position": ["error", "beside"],
