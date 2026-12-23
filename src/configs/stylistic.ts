@@ -22,14 +22,7 @@ export const stylisticRules: DummyRuleMap = {
     }
   }],
   "@stylistic/brace-style": ["error", "1tbs", { allowSingleLine: true }],
-  "eslint-js/no-restricted-syntax": ["error", {
-    // Match both a branch with an else and a final else if without one.
-    selector: "IfStatement:matches([alternate], .alternate) > .consequent:not(BlockStatement)",
-    message: "Use braces around the if or else if body in an if-else chain."
-  }, {
-    selector: "IfStatement > .alternate:not(BlockStatement, IfStatement)",
-    message: "Use braces around the else body."
-  }],
+  "nocpiun/if-else-braces": "error",
   "@stylistic/curly-newline": ["error", {
     consistent: true,
     IfStatementConsequent: "always",

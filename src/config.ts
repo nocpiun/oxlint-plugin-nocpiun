@@ -92,10 +92,7 @@ export default function nocpiun(options: Options = {}): OxlintConfig {
   }
 
   const projectRules = [options.rules, ...(options.overrides ?? []).map((override) => override.rules)];
-  if(
-    stylistic
-    || projectRules.some((set) => Object.keys(set ?? {}).some((name) => name.startsWith("eslint-js/")))
-  ) {
+  if(projectRules.some((set) => Object.keys(set ?? {}).some((name) => name.startsWith("eslint-js/")))) {
     jsPlugins.push(plugin("eslint-js", "oxlint-plugin-eslint"));
   }
 

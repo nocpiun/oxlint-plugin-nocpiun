@@ -11,6 +11,8 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(base.plugins).not.toContain("nextjs");
   expect(base.plugins).toContain("typescript");
   expect(base.jsPlugins.map(({ name }) => name)).toContain("@stylistic");
+  expect(base.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
+  expect(base.rules["nocpiun/if-else-braces"]).toBe("error");
   expect(base.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
 
   const next = nocpiun({ nextjs: true, node: true });
@@ -26,6 +28,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.plugins).not.toContain("jsx-a11y");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
+  expect(minimal.rules["nocpiun/if-else-braces"]).toBeUndefined();
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   expect(minimal.overrides).toEqual([]);
 });
@@ -86,13 +89,28 @@ test("allow single quotes and backticks when they avoid escaping double quotes",
   expect(fixture.lint()).toEqual([]);
 });
 
-test("report missing braces on each branch of an if-else chain without wrapping standalone guards", () => {
-  const code = sample("if-else.manual.ts");
-  const fixture = project({ "branches.ts": code }, {});
-  expect(fixture.lint("--fix")).toEqual([2, 3, 7, 9, 10].map((line) => ({
-    rule: "eslint-js(no-restricted-syntax)", file: "branches.ts", line, severity: "error"
-  })));
-  expect(fixture.read("branches.ts")).toBe(code);
+const syntaxRules = { "eslint-js/no-restricted-syntax": ["warn", "VariableDeclarator[id.name=text]"] };
+
+test.each([
+  ["project rules", { rules: syntaxRules }],
+  ["file overrides", { overrides: [{ files: ["nested/*.ts"], rules: syntaxRules }] }]
+])("keep brace errors alongside syntax warnings from %s", (_, options) => {
+  const file = "nested/view.ts";
+  const fixture = project({ [file]: sample("if-else.project.ts") }, options);
+  expect(fixture.lint()).toEqual([
+    { rule: "eslint-js(no-restricted-syntax)", file, line: 1, severity: "warning" },
+    { rule: "nocpiun(if-else-braces)", file, line: 2, severity: "error" },
+    { rule: "nocpiun(if-else-braces)", file, line: 3, severity: "error" }
+  ]);
+});
+
+test("disable brace checks independently of project syntax restrictions", () => {
+  const fixture = project({ "view.ts": sample("if-else.project.ts") }, {
+    rules: { ...syntaxRules, "nocpiun/if-else-braces": "off" }
+  });
+  expect(fixture.lint()).toEqual([{
+    rule: "eslint-js(no-restricted-syntax)", file: "view.ts", line: 1, severity: "warning"
+  }]);
 });
 
 test("expand braced if bodies and keep else on the closing brace line", () => {
@@ -110,13 +128,13 @@ test("expand braced if bodies and keep else on the closing brace line", () => {
 
 test("disable if-else formatting with stylistic while keeping project-defined ESLint rules", () => {
   const fixture = project({
-    "branches.ts": sample("if-else.manual.ts"),
+    "branches.ts": sample("if-else.project.ts"),
     "layout.ts": sample("if-else.ts")
   }, {
     stylistic: false,
     overrides: [{
       files: ["branches.ts"],
-      rules: { "eslint-js/no-restricted-syntax": ["warn", "ThrowStatement"] }
+      rules: syntaxRules
     }]
   });
   expect(fixture.lint()).toEqual([{
@@ -155,7 +173,7 @@ test("Next enables React, respects ignores and supports project and file overrid
       files: ["nested/*.ts"],
       rules: {
         "@stylistic/quotes": "off",
-        "eslint-js/no-restricted-syntax": ["warn", "VariableDeclarator[id.name=text]"]
+        ...syntaxRules
       }
     }]
   });
