@@ -2,7 +2,7 @@
 
 When you conditionally render a JSX child with `&&`, wrap multiple checks together in parentheses. The child can be any expression, including a function call or a string. A single check such as `count > 0` or `user?.active` needs no parentheses.
 
-Both result branches of a ternary can supply a JSX child. Parentheses, TypeScript `as`, `satisfies` and non-null assertions preserve that context. The ternary test and arguments passed to functions do not inherit it.
+The rule follows both result branches of a ternary, both sides of `||` and `??`, and the right side of `&&`. It treats the left side of `&&` as a single condition. Parentheses, TypeScript `as`, `satisfies` and non-null assertions preserve the JSX child context. The ternary test and arguments passed to functions do not inherit it.
 
 The rule also checks expressions ending in a JSX element or fragment outside JSX children, including return values and props.
 
@@ -13,6 +13,9 @@ The rule also checks expressions ending in a JSX element or fragment outside JSX
   {user && user.active && <Badge />}
   {a && b && renderItem()}
   {showPlaceholder ? null : ready && visible && renderItem()}
+  {enabled && (loading ? null : ready && visible && renderItem())}
+  {(ready && visible && renderItem()) ?? fallback}
+  {cached || ready && renderItem() || fallback}
   {a && b && "ready"}
   {a || b && <Card />}
   {ready && !loading && hasAccess() && <Panel />}
@@ -27,6 +30,9 @@ The rule also checks expressions ending in a JSX element or fragment outside JSX
   {(user && user.active) && <Badge />}
   {(a && b) && renderItem()}
   {showPlaceholder ? null : (ready && visible) && renderItem()}
+  {enabled && (loading ? null : (ready && visible) && renderItem())}
+  {((ready && visible) && renderItem()) ?? fallback}
+  {cached || (ready && renderItem()) || fallback}
   {(a && b) && "ready"}
   {(a || b) && <Card />}
   {(ready && !loading && hasAccess()) && <Panel />}

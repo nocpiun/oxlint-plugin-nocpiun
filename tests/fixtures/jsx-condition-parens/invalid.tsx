@@ -16,6 +16,12 @@ const view = (
     <Dialog footer={ready && visible && <Footer />}/>
     {showPlaceholder ? null : ready && visible && renderItem()}
     {showLabel ? ready && visible && "ready" : null}
+    {cached || (loading ? null : ready && visible && renderItem())}
+    {enabled && (loading ? ready && visible && "ready" : null)}
+    {ready && visible && renderItem() || fallback}
+    {(a && b && renderItem()) || (c && d && renderOther())}
+    {(a && b && renderItem()) ?? (c && d && "ready")}
+    {cached || ((ready && visible && renderItem()) as React.ReactNode)}
     {(ready && visible && renderItem()) as React.ReactNode}
     {(ready && visible && label) satisfies React.ReactNode}
     {(loading ? null : active ? (ready && visible && renderItem())! : null) as React.ReactNode}

@@ -12,9 +12,9 @@ test("allow single checks, explicit groups and unrelated logic", () => {
   expect(fixture.lint()).toEqual([]);
 });
 
-test("wrap compound checks in JSX children and ternary branches while preserving comments, grouping and CRLF", () => {
+test("wrap compound checks in JSX children, ternary branches and logical operands while preserving comments, grouping and CRLF", () => {
   const fixture = project({ "view.tsx": sample("invalid.tsx", "\r\n") }, rules, true);
-  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(19).fill(code));
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(27).fill(code));
 
   fixture.lint("--fix");
   const expected = sample("fixed.tsx", "\r\n");
@@ -26,7 +26,7 @@ test("wrap compound checks in JSX children and ternary branches while preserving
 test("report mixed || and && without choosing which expression to group", () => {
   const source = sample("mixed.tsx");
   const fixture = project({ "mixed.tsx": source }, rules, true);
-  expect(fixture.lint("--fix").map((issue) => issue.rule)).toEqual(Array(5).fill(code));
+  expect(fixture.lint("--fix").map((issue) => issue.rule)).toEqual(Array(8).fill(code));
   expect(fixture.read("mixed.tsx")).toBe(source);
 });
 

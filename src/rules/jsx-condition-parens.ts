@@ -16,12 +16,13 @@ function isJsx(node: ESTree.Expression) {
 }
 
 function isJsxChild(node: ESTree.Node) {
-  // Only the result branches of a ternary can supply the rendered child.
+  // Treat the left side of && as one condition, even when it contains more checks.
   while(
     node.parent
     && (
       isExpressionWrapper(node.parent)
       || (node.parent.type === "ConditionalExpression" && node.parent.test !== node)
+      || (node.parent.type === "LogicalExpression" && (node.parent.operator !== "&&" || node.parent.right === node))
     )
   ) node = node.parent;
 
@@ -53,16 +54,15 @@ export default defineRule({
       LogicalExpression(node) {
         const { left, operator, right, parent } = node;
         if(operator !== "&&") return;
+        if(!isJsx(right) && !isJsxChild(node)) return;
 
-        const fallback = (
+        // Grouping a || b in a || b && value would change what gets rendered.
+        if(
           parent.type === "LogicalExpression"
           && parent.operator === "||"
           && parent.right === node
-        );
-        if(!isJsx(right) && !isJsxChild(fallback ? parent : node)) return;
-
-        // Grouping a || b in a || b && value would change what gets rendered.
-        if(fallback && sourceCode.getTokenBefore(node)?.value === "||") {
+          && sourceCode.getTokenBefore(node)?.value === "||"
+        ) {
           report({ node: parent, messageId: "mixed" });
           return;
         }
