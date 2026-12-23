@@ -46,6 +46,7 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 | Rule | Description | Default | Enabled when |
 | --- | --- | --- | --- |
+| [`if-else-braces`](./rules/if-else-braces.md) | Require braces on every branch of an `if`/`else` chain. | error | Stylistic rules |
 | [`jsx-self-closing-spacing`](./rules/jsx-self-closing-spacing.md) | Enforce JSX self-closing tag spacing. | error | React and stylistic rules |
 | [`prefer-inline-component-props`](./rules/prefer-inline-component-props.md) | Inline simple private component prop types. | warn | React and TypeScript rules |
 | [`prefer-function-component`](./rules/prefer-function-component.md) | Require declarations for directly exported React components. | error | React rules |
@@ -73,13 +74,15 @@ The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
+| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `curly-newline`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
 | `antfu` | `eslint-plugin-antfu` | `consistent-chaining` |
 | `import-js` | `eslint-plugin-import` | `order` |
 | `legibility` | `oxlint-plugin-legibility` | `prefer-guard-clauses`; `no-trivial-wrapper-functions` and `no-unmatched-comments` are `off` |
 | `react-js` | `eslint-plugin-react` | `jsx-uses-vars`, `jsx-closing-bracket-location`, `jsx-closing-tag-location`, `no-deprecated`, `prop-types`, `require-render-return`, `destructuring-assignment`; `jsx-handler-names` is `off` |
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` | `no-derived-state`, `no-chain-state-updates`, `no-event-handler`, and `no-adjust-state-on-prop-change` are `off` |
-| `eslint-js` | `oxlint-plugin-eslint` | Loaded when a project references an `eslint-js/*` rule |
+| `eslint-js` | `oxlint-plugin-eslint` | Registered when a project configures an `eslint-js/*` rule. |
+
+[`nocpiun/if-else-braces`](./rules/if-else-braces.md) reuses the `no-restricted-syntax` implementation from `oxlint-plugin-eslint` under its own rule ID. Project selectors and file overrides for `eslint-js/no-restricted-syntax` leave brace checks intact.
 
 Oxlint's native namespaces are also configured when applicable, including `typescript`, `react`, `nextjs`, `jsx-a11y`, `import`, `eslint`, and `unicorn`.
 

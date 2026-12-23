@@ -300,9 +300,11 @@ function parseClassToken(token: string) {
 
   for(let index = 0; index < token.length; index++) {
     const character = token[index];
-    if(character === "[" || character === "(") bracketDepth++;
-    else if(character === "]" || character === ")") bracketDepth--;
-    else if(character === ":" && bracketDepth === 0) {
+    if(character === "[" || character === "(") {
+      bracketDepth++;
+    } else if(character === "]" || character === ")") {
+      bracketDepth--;
+    } else if(character === ":" && bracketDepth === 0) {
       variants.push(token.slice(start, index));
       start = index + 1;
     }
