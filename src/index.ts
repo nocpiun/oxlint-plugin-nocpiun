@@ -1,5 +1,5 @@
 import { definePlugin } from "@oxlint/plugins";
-import blankLineBeforeJsxReturn from "./rules/blank-line-before-jsx-return.js";
+import blankLineBeforeComponentReturn from "./rules/blank-line-before-component-return.js";
 import jsxSelfClosingSpacing from "./rules/jsx-self-closing-spacing.js";
 import preferInlineComponentProps from "./rules/prefer-inline-component-props.js";
 import multilineCondition from "./rules/multiline-condition.js";
@@ -12,7 +12,7 @@ import tailwindClassOrder from "./rules/tailwind-class-order.js";
 export default definePlugin({
   meta: { name: "nocpiun" },
   rules: {
-    "blank-line-before-jsx-return": blankLineBeforeJsxReturn,
+    "blank-line-before-component-return": blankLineBeforeComponentReturn,
     "jsx-self-closing-spacing": jsxSelfClosingSpacing,
     "prefer-inline-component-props": preferInlineComponentProps,
     "multiline-condition": multilineCondition,

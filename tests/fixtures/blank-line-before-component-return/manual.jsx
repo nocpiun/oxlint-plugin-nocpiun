@@ -45,3 +45,9 @@ function Range() {
   const title = "Build";
   return <h2>{title}</h2>;
 }
+
+function CountedRange() {
+  /* node:coverage ignore next 2 */
+  const title = "Build";
+  return <h2>{title}</h2>;
+}

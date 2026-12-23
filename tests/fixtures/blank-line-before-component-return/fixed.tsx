@@ -21,17 +21,18 @@ const Heading = (() => {
 
 const Message = (function() {
   const ready = isReady();
-
   return ready ? <Heading /> : renderToString(<span />);
 }) as React.FC;
 
 export const Panel = memo(() => {
   const visible = isVisible();
+
   return visible ? <Status /> : null;
 });
 
 export const Field = React.forwardRef(function Field() {
   const name = "title";
+
   /* Keep this with the input. */
   return <input name={name}/>;
 });

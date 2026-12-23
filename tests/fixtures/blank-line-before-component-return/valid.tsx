@@ -65,6 +65,7 @@ export function Nested() {
     // First statement in the block.
     return <h2>{title}</h2>;
   }
+
   return null;
 }
 
@@ -77,4 +78,14 @@ export function Fallback() {
 export function Spread() {
   const ready = isReady();
   return [...(ready ? [<div key="item"/>] : [])];
+}
+
+export function EmptyChoice() {
+  track();
+  return ready ? null : undefined;
+}
+
+export function Several() {
+  track();
+  return [<div key="item"/>];
 }

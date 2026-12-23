@@ -1,3 +1,5 @@
+import React from "react";
+
 const Card = ((() => {
   const ready = isReady(); // Keep this on the same line.
 
@@ -7,7 +9,9 @@ const Card = ((() => {
 }) satisfies React.FC) as React.FC;
 
 const Panel = React.memo((() => {
-  const title = getTitle(); return <h2>{title}</h2>;
+  const title = getTitle();
+
+  return <h2>{title}</h2>;
 }) satisfies React.FC);
 
 const Wrapped = decorate((() => {
@@ -15,9 +19,9 @@ const Wrapped = decorate((() => {
   return <span>{text}</span>;
 }) as React.FC);
 
-export default function() {
+export default (function Page() {
   const ready = isReady();
 
-  // eslint-disable-next-line react/jsx-key
-  return [ready ? <Card /> : <Panel />];
-}
+  // Keep this comment with the return.
+  return ready ? <Card /> : <Panel />;
+}) satisfies React.FC;

@@ -26,3 +26,11 @@ test("avoid unsafe moves across declarations or comments", () => {
   expect(fixture.lint("--fix")).toHaveLength(2);
   expect(fixture.read("unsafe.tsx")).toBe(code);
 });
+
+test("inline only the props parameter through React calls and TypeScript wrappers", () => {
+  const fixture = project({ "view.tsx": sample("wrappers.tsx") }, rules, true);
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(3).fill("nocpiun(prefer-inline-component-props)"));
+  fixture.lint("--fix");
+  expect(fixture.read("view.tsx")).toBe(sample("wrappers.fixed.tsx"));
+  expect(fixture.lint()).toEqual([]);
+});

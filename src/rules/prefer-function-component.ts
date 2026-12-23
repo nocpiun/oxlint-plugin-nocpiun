@@ -1,93 +1,15 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { isComponentName, returnsJsxExpression } from "../utils/react.js";
-
-type ComponentCandidate = {
-  node: ESTree.ArrowFunctionExpression | ESTree.Function | ESTree.Class
-  kind: "arrow" | "function" | "class"
-};
-
-function identifierName(node: ESTree.Node | null | undefined) {
-  return node?.type === "Identifier" ? node.name : undefined;
-}
+import { isComponentName, isReactClass, returnsElement, unwrap } from "../utils/react.js";
 
 function exportName(node: ESTree.ExportSpecifier["exported"]) {
   return node.type === "Identifier" ? node.name : String(node.value);
 }
 
-function memberName(node: ESTree.Node | null | undefined): string | undefined {
-  if(node?.type === "Identifier") return node.name;
-  if(node?.type === "MemberExpression" && !node.computed) return memberName(node.property);
-  return undefined;
-}
-
-function isReactClass(node: ESTree.Class) {
-  const superName = memberName(node.superClass);
-  if(superName === "Component" || superName === "PureComponent") return true;
-
-  return node.body.body.some((member) => {
-    if(member.type === "MethodDefinition") {
-      return (
-        !member.static
-        && member.kind === "method"
-        && memberName(member.key) === "render"
-        && member.value.type === "FunctionExpression"
-        && returnsJsx(member.value)
-      );
-    }
-    if(member.type === "PropertyDefinition") {
-      return (
-        !member.static
-        && memberName(member.key) === "render"
-        && !!member.value
-        && (
-          member.value.type === "ArrowFunctionExpression"
-          || member.value.type === "FunctionExpression"
-        )
-        && returnsJsx(member.value)
-      );
-    }
-    return false;
-  });
-}
-
-function returnsJsx(node: ESTree.ArrowFunctionExpression | ESTree.Function) {
-  if(!node.body) return false;
-  if(node.body.type !== "BlockStatement") return returnsJsxExpression(node.body);
-  return containsReturnedJsx(node.body);
-}
-
-function isNestedScope(node: ESTree.Node) {
-  return (
-    node.type === "ArrowFunctionExpression"
-    || node.type === "FunctionDeclaration"
-    || node.type === "FunctionExpression"
-    || node.type === "ClassDeclaration"
-    || node.type === "ClassExpression"
-  );
-}
-
-function containsReturnedJsx(node: ESTree.Node): boolean {
-  if(node.type === "ReturnStatement") {
-    return !!node.argument && returnsJsxExpression(node.argument);
-  }
-  if(isNestedScope(node)) return false;
-
-  for(const [key, value] of Object.entries(node)) {
-    if(key === "parent" || !value || typeof value !== "object") continue;
-    if(Array.isArray(value)) {
-      if(value.some((child) => child && typeof child === "object" && "type" in child && containsReturnedJsx(child as ESTree.Node))) return true;
-    } else if("type" in value && containsReturnedJsx(value as ESTree.Node)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 export default defineRule({
   meta: {
     type: "suggestion",
-    docs: { description: "Prefer function declarations for directly exported React components and disallow React class components." },
+    docs: { description: "Require function declarations for directly exported components and disallow React classes." },
     schema: [],
     messages: {
       arrow: "Directly exported React components must use a function declaration instead of an arrow function.",
@@ -95,98 +17,69 @@ export default defineRule({
       class: "React class components are not allowed."
     }
   },
-  create({ report }) {
-    const candidates = new Map<string, ComponentCandidate>();
-    const exported: { local: string, exported: string }[] = [];
-    const defaultReferences: string[] = [];
-    const reported = new Set<ESTree.Node>();
+  create({ sourceCode, report }) {
+    const definitions = new Map<string, ESTree.Node>();
+    const exported = new Set<string>();
 
-    function addCandidate(name: string | undefined, node: ComponentCandidate["node"], kind: ComponentCandidate["kind"]) {
-      if(name) candidates.set(name, { node, kind });
+    function checkExpression(node: ESTree.Node) {
+      if(
+        node.type !== "ArrowFunctionExpression"
+        && node.type !== "FunctionExpression"
+      ) return;
+      if(!returnsElement(node, sourceCode)) return;
+      report({ node, messageId: node.type === "ArrowFunctionExpression" ? "arrow" : "function" });
     }
 
-    function markExported(local: string | undefined, exportedAs = local) {
-      if(local && exportedAs) exported.push({ local, exported: exportedAs });
-    }
-
-    function reportCandidate(candidate: ComponentCandidate) {
-      if(reported.has(candidate.node)) return;
-      reported.add(candidate.node);
-      report({ node: candidate.node, messageId: candidate.kind });
-    }
-
-    function inspectVariable(declaration: ESTree.VariableDeclaration, directExport: boolean) {
-      for(const declarator of declaration.declarations) {
-        const name = identifierName(declarator.id);
-        if(!name || !declarator.init) continue;
-
-        if(declarator.init.type === "ArrowFunctionExpression") {
-          if(returnsJsx(declarator.init)) addCandidate(name, declarator.init, "arrow");
-        } else if(declarator.init.type === "FunctionExpression") {
-          if(returnsJsx(declarator.init)) addCandidate(name, declarator.init, "function");
-        } else if(declarator.init.type === "ClassExpression") {
-          if(isReactClass(declarator.init)) addCandidate(name, declarator.init, "class");
-        }
-        if(directExport) markExported(name);
-      }
-    }
-
-    function inspectExportNamed(node: ESTree.ExportNamedDeclaration) {
-      if(node.declaration?.type === "VariableDeclaration") {
-        inspectVariable(node.declaration, true);
-      } else if(node.declaration?.type === "ClassDeclaration") {
-        const name = identifierName(node.declaration.id);
-        markExported(name);
-        if(isReactClass(node.declaration)) addCandidate(name, node.declaration, "class");
-      }
-
-      if(!node.source) {
-        for(const specifier of node.specifiers) {
-          if(specifier.local.type === "Identifier") {
-            markExported(specifier.local.name, exportName(specifier.exported));
-          }
-        }
-      }
-    }
-
-    function inspectDefault(node: ESTree.ExportDefaultDeclaration) {
-      const declaration = node.declaration;
-      if(declaration.type === "ArrowFunctionExpression") {
-        if(returnsJsx(declaration)) reportCandidate({ node: declaration, kind: "arrow" });
-      } else if(declaration.type === "FunctionExpression") {
-        if(returnsJsx(declaration)) reportCandidate({ node: declaration, kind: "function" });
-      } else if(
-        declaration.type === "ClassDeclaration"
-        || declaration.type === "ClassExpression"
-      ) {
-        if(isReactClass(declaration)) reportCandidate({ node: declaration, kind: "class" });
-      } else if(declaration.type === "Identifier") {
-        defaultReferences.push(declaration.name);
-      }
+    function checkClass(node: ESTree.Class) {
+      if(isReactClass(node, sourceCode)) report({ node, messageId: "class" });
     }
 
     return {
+      ClassDeclaration: checkClass,
+      ClassExpression: checkClass,
       VariableDeclaration(node) {
-        if(node.parent?.type === "Program") inspectVariable(node, false);
-      },
-      ClassDeclaration(node) {
-        if(node.parent?.type === "Program" && node.id && isReactClass(node)) {
-          addCandidate(node.id.name, node, "class");
+        const direct = node.parent.type === "ExportNamedDeclaration";
+        const owner = direct ? node.parent.parent : node.parent;
+        if(owner?.type !== "Program") return;
+        for(const { id, init } of node.declarations) {
+          if(id.type !== "Identifier" || !init) continue;
+          definitions.set(id.name, unwrap(init));
+          if(direct && isComponentName(id.name)) exported.add(id.name);
         }
       },
-      ExportNamedDeclaration: inspectExportNamed,
-      ExportDefaultDeclaration: inspectDefault,
+      ExportNamedDeclaration(node) {
+        if(
+          node.parent.type !== "Program"
+          || node.source
+          || node.exportKind === "type"
+        ) return;
+        for(const specifier of node.specifiers) {
+          if(
+            specifier.local.type !== "Identifier"
+            || specifier.exportKind === "type"
+          ) continue;
+          const local = specifier.local.name;
+          const alias = exportName(specifier.exported);
+          if(isComponentName(alias === "default" ? local : alias)) exported.add(local);
+        }
+      },
+      ExportDefaultDeclaration(node) {
+        const value = unwrap(node.declaration);
+        if(value.type === "Identifier") {
+          if(isComponentName(value.name)) exported.add(value.name);
+          return;
+        }
+        if(
+          value.type === "FunctionExpression"
+          && value.id
+          && !isComponentName(value.id.name)
+        ) return;
+        checkExpression(value);
+      },
       "Program:exit"() {
-        for(const entry of exported) {
-          const candidate = candidates.get(entry.local);
-          if(!candidate) continue;
-          const componentName = entry.exported === "default" ? entry.local : entry.exported;
-          if(candidate.kind === "class" || isComponentName(componentName)) reportCandidate(candidate);
-        }
-        for(const name of defaultReferences) {
-          const candidate = candidates.get(name);
-          if(!candidate) continue;
-          if(candidate.kind === "class" || isComponentName(name)) reportCandidate(candidate);
+        for(const name of exported) {
+          const value = definitions.get(name);
+          if(value) checkExpression(value);
         }
       }
     };
