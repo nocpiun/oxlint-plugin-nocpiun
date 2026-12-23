@@ -25,6 +25,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.plugins).not.toContain("nextjs");
   expect(minimal.plugins).not.toContain("jsx-a11y");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
+  expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   expect(minimal.overrides).toEqual([]);
 });
@@ -83,6 +84,44 @@ test("allow single quotes and backticks when they avoid escaping double quotes",
   fixture.lint("--fix");
   expect(fixture.read("quotes.ts")).toBe(sample("quotes.fixed.ts"));
   expect(fixture.lint()).toEqual([]);
+});
+
+test("report missing braces on each branch of an if-else chain without wrapping standalone guards", () => {
+  const code = sample("if-else.manual.ts");
+  const fixture = project({ "branches.ts": code }, {});
+  expect(fixture.lint("--fix")).toEqual([2, 3, 7, 9, 10].map((line) => ({
+    rule: "eslint-js(no-restricted-syntax)", file: "branches.ts", line, severity: "error"
+  })));
+  expect(fixture.read("branches.ts")).toBe(code);
+});
+
+test("expand braced if bodies and keep else on the closing brace line", () => {
+  const fixture = project({ "branches.ts": sample("if-else.ts") }, {});
+  expect(fixture.lint().map((issue) => issue.rule)).toEqual(expect.arrayContaining([
+    "@stylistic(curly-newline)", "@stylistic(brace-style)"
+  ]));
+
+  fixture.lint("--fix");
+  // Indent can only see the new lines on the next pass.
+  fixture.lint("--fix");
+  expect(fixture.read("branches.ts")).toBe(sample("if-else.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
+});
+
+test("disable if-else formatting with stylistic while keeping project-defined ESLint rules", () => {
+  const fixture = project({
+    "branches.ts": sample("if-else.manual.ts"),
+    "layout.ts": sample("if-else.ts")
+  }, {
+    stylistic: false,
+    overrides: [{
+      files: ["branches.ts"],
+      rules: { "eslint-js/no-restricted-syntax": ["warn", "ThrowStatement"] }
+    }]
+  });
+  expect(fixture.lint()).toEqual([{
+    rule: "eslint-js(no-restricted-syntax)", file: "branches.ts", line: 1, severity: "warning"
+  }]);
 });
 
 test("put union separators at the start of continuation lines", () => {

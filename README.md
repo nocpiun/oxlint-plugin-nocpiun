@@ -73,13 +73,15 @@ The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
+| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `curly-newline`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style` |
 | `antfu` | `eslint-plugin-antfu` | `consistent-chaining` |
 | `import-js` | `eslint-plugin-import` | `order` |
 | `legibility` | `oxlint-plugin-legibility` | `prefer-guard-clauses`; `no-trivial-wrapper-functions` and `no-unmatched-comments` are `off` |
 | `react-js` | `eslint-plugin-react` | `jsx-uses-vars`, `jsx-closing-bracket-location`, `jsx-closing-tag-location`, `no-deprecated`, `prop-types`, `require-render-return`, `destructuring-assignment`; `jsx-handler-names` is `off` |
 | `react-effects` | `eslint-plugin-react-you-might-not-need-an-effect` | `no-derived-state`, `no-chain-state-updates`, `no-event-handler`, and `no-adjust-state-on-prop-change` are `off` |
-| `eslint-js` | `oxlint-plugin-eslint` | Loaded when a project references an `eslint-js/*` rule |
+| `eslint-js` | `oxlint-plugin-eslint` | `no-restricted-syntax` with stylistic rules. Also loaded for project-defined `eslint-js/*` rules. |
+
+With `stylistic` enabled, every branch in an `if`/`else if`/`else` chain requires braces. A standalone `if` can omit them. All braced branches must span multiple lines, including standalone `if` blocks. Add missing braces manually. Run `oxlint --fix` to expand single-line blocks and run it again if the new lines need indentation.
 
 Oxlint's native namespaces are also configured when applicable, including `typescript`, `react`, `nextjs`, `jsx-a11y`, `import`, `eslint`, and `unicorn`.
 
