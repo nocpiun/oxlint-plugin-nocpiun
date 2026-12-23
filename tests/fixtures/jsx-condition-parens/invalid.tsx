@@ -14,6 +14,11 @@ const view = (
     {loggedIn // keep this comment
       && hasAccess && <Editor />}
     <Dialog footer={ready && visible && <Footer />}/>
+    {showPlaceholder ? null : ready && visible && renderItem()}
+    {showLabel ? ready && visible && "ready" : null}
+    {(ready && visible && renderItem()) as React.ReactNode}
+    {(ready && visible && label) satisfies React.ReactNode}
+    {(loading ? null : active ? (ready && visible && renderItem())! : null) as React.ReactNode}
   </section>
 );
 

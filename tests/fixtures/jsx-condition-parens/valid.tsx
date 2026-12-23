@@ -16,7 +16,12 @@ const view = (
     {a && renderItem()}
     {a && "ready"}
     {a && b ? <Card /> : null}
+    {a && b && ready ? <Card /> : null}
+    {(a && b && ready) as boolean ? <Card /> : null}
+    {active ? (a && b) && renderItem() : null}
+    {format(active ? a && b && renderItem() : null)}
     <Button disabled={a && b && c}/>
+    <Button disabled={loading ? false : a && b && c}/>
   </>
 );
 

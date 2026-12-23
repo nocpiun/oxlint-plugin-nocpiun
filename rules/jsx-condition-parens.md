@@ -2,6 +2,8 @@
 
 When you conditionally render a JSX child with `&&`, wrap multiple checks together in parentheses. The child can be any expression, including a function call or a string. A single check such as `count > 0` or `user?.active` needs no parentheses.
 
+Both result branches of a ternary can supply a JSX child. Parentheses, TypeScript `as`, `satisfies` and non-null assertions preserve that context. The ternary test and arguments passed to functions do not inherit it.
+
 The rule also checks expressions ending in a JSX element or fragment outside JSX children, including return values and props.
 
 ## ❌ Incorrect
@@ -10,6 +12,7 @@ The rule also checks expressions ending in a JSX element or fragment outside JSX
 <section>
   {user && user.active && <Badge />}
   {a && b && renderItem()}
+  {showPlaceholder ? null : ready && visible && renderItem()}
   {a && b && "ready"}
   {a || b && <Card />}
   {ready && !loading && hasAccess() && <Panel />}
@@ -23,6 +26,7 @@ The rule also checks expressions ending in a JSX element or fragment outside JSX
 <section>
   {(user && user.active) && <Badge />}
   {(a && b) && renderItem()}
+  {showPlaceholder ? null : (ready && visible) && renderItem()}
   {(a && b) && "ready"}
   {(a || b) && <Card />}
   {(ready && !loading && hasAccess()) && <Panel />}

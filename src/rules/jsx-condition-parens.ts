@@ -1,18 +1,30 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
-function isJsx(node: ESTree.Expression) {
-  while(
+function isExpressionWrapper(node: ESTree.Node) {
+  return (
     node.type === "TSAsExpression"
     || node.type === "TSSatisfiesExpression"
     || node.type === "TSNonNullExpression"
     || node.type === "ParenthesizedExpression"
-  ) node = node.expression;
+  );
+}
 
+function isJsx(node: ESTree.Expression) {
+  while(isExpressionWrapper(node)) node = node.expression;
   return node.type === "JSXElement" || node.type === "JSXFragment";
 }
 
 function isJsxChild(node: ESTree.Node) {
+  // Only the result branches of a ternary can supply the rendered child.
+  while(
+    node.parent
+    && (
+      isExpressionWrapper(node.parent)
+      || (node.parent.type === "ConditionalExpression" && node.parent.test !== node)
+    )
+  ) node = node.parent;
+
   const { parent } = node;
   return parent?.type === "JSXExpressionContainer" && parent.parent.type !== "JSXAttribute";
 }
