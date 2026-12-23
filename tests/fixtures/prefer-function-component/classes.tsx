@@ -1,11 +1,11 @@
-import R, { Component as Base } from "react";
+import R, { Component, Component as Base, PureComponent } from "react";
 import * as React from "react";
 
-class local extends Base {
+class local extends Component {
   render() { return null; }
 }
 
-const Legacy = class extends R.PureComponent {
+const Legacy = class extends PureComponent {
   render = () => <div />;
 };
 
@@ -17,11 +17,11 @@ class Maybe extends Base {
   render() { return ready ? <span /> : undefined; }
 }
 
-class Empty extends Base {
-  render() { return undefined; }
+class Empty extends Component {
+  render() {}
 }
 
-class Missing extends Base {}
+class Missing extends Component {}
 class Indirect extends Missing {
   render() { return <div />; }
 }
@@ -34,7 +34,7 @@ class Static extends Base {
 class Getter extends Base {
   get render() { return <div />; }
 }
-class Mixed extends Base {
+class Mixed extends Component {
   render() { return ready ? <div /> : "pending"; }
 }
 class Other extends Base {

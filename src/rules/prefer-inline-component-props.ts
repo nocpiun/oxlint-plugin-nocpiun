@@ -1,6 +1,6 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { functionComponent, isFunction } from "../utils/react.js";
+import { detectComponents, isFunction } from "../utils/react.js";
 
 type Declaration = ESTree.TSInterfaceDeclaration | ESTree.TSTypeAliasDeclaration;
 
@@ -33,6 +33,17 @@ function getSimpleProps(declaration: Declaration) {
   return body;
 }
 
+function isForwardRef(node: ESTree.Node) {
+  if(node.type !== "CallExpression") return false;
+  const { callee } = node;
+  if(callee.type === "Identifier") return callee.name === "forwardRef";
+  return (
+    callee.type === "MemberExpression"
+    && callee.property.type === "Identifier"
+    && callee.property.name === "forwardRef"
+  );
+}
+
 export default defineRule({
   meta: {
     type: "suggestion",
@@ -41,10 +52,10 @@ export default defineRule({
     schema: [],
     messages: { inline: "Inline {{name}} in the component parameter. It is only used here." }
   },
-  create({ sourceCode, report }) {
+  create: detectComponents(({ sourceCode, report }, getComponents) => {
     const declarations: Declaration[] = [];
 
-    function check(declaration: Declaration) {
+    function check(declaration: Declaration, components: ReadonlySet<ESTree.Node>) {
       const body = getSimpleProps(declaration);
       if(!body) return;
 
@@ -65,8 +76,8 @@ export default defineRule({
       if(parameter.type !== "ObjectPattern" && parameter.type !== "Identifier") return;
       const fn = parameter.parent;
       if(!isFunction(fn) || fn.typeParameters || fn.params[0] !== parameter) return;
-      const component = functionComponent(fn, sourceCode);
-      if(!component || fn.params.length > (component.forwardRef ? 2 : 1)) return;
+      if(!components.has(fn)) return;
+      if(fn.params.length > (isForwardRef(fn.parent) ? 2 : 1)) return;
       // A parameter can shadow the symbol in a type query after inlining.
       if(sourceCode.getTokens(body).some((token) => token.value === "this" || token.value === "typeof")) return;
 
@@ -76,7 +87,12 @@ export default defineRule({
         data: { name: declaration.id.name },
         fix(fixer) {
           // Moving a type into a nested scope can change how its names resolve.
-          let statement: ESTree.Node = component.expression;
+          let statement: ESTree.Node = fn;
+          while(
+            statement.parent?.type === "CallExpression"
+            && statement.parent.arguments[0] === statement
+            && components.has(statement.parent)
+          ) statement = statement.parent;
           if(statement.parent?.type === "VariableDeclarator") statement = statement.parent.parent;
           if(
             statement.parent?.type === "ExportNamedDeclaration"
@@ -108,8 +124,9 @@ export default defineRule({
         declarations.push(node);
       },
       "Program:exit"() {
-        for(const declaration of declarations) check(declaration);
+        const components = getComponents();
+        for(const declaration of declarations) check(declaration, components);
       }
     };
-  }
+  })
 });

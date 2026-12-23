@@ -9,6 +9,10 @@ export const Generic = wrap(() => <div />) as React.FC;
 export const Unknown = (() => getView()) as React.FC;
 export const NullOnly = (() => null) as React.FC;
 
+const badge = () => <span />;
+export { badge as Badge };
+export const Typed: React.FC = () => <div />;
+
 namespace Nested {
   export const View = () => <div />;
 }

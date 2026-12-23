@@ -1,6 +1,6 @@
 import type { Comment, ESTree, SourceCode, Token } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
-import { type ComponentFunction, functionComponent } from "../utils/react.js";
+import { detectComponents } from "../utils/react.js";
 
 const lineDirective = /^\s*(?:[*/]+\s*)?(?:(?:eslint|oxlint)-disable-next-line|@ts-(?:ignore|expect-error)|prettier-ignore)\b/mu;
 const coverageDirective = /^\s*(?:[*/]+\s*)?(?:istanbul|v8|c8|node:coverage)\s+ignore\s+next\b(?:\s+(\d+))?/mu;
@@ -36,19 +36,12 @@ export default defineRule({
       manual: "Insert a blank line before the return and its leading comments. Keep any directive immediately above its original target."
     }
   },
-  create({ sourceCode, report }) {
+  create: detectComponents(({ sourceCode, report }, getComponents) => {
     const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
+    const returns: ESTree.ReturnStatement[] = [];
     let ranges: ReturnType<typeof directiveRanges> | undefined;
 
-    function checkComponent(fn: ComponentFunction) {
-      const component = functionComponent(fn, sourceCode);
-      if(!component) return;
-      for(const node of component.returns) checkReturn(node);
-    }
-
     function checkReturn(node: ESTree.ReturnStatement) {
-      if(!hasPreviousStatement(node)) return;
-
       // Keep trailing comments on the preceding statement and leading comments with the return.
       let anchor: Token | Comment = sourceCode.getTokenBefore(node)!;
       let endLine = anchor.loc.end.line;
@@ -78,9 +71,17 @@ export default defineRule({
     }
 
     return {
-      FunctionDeclaration: checkComponent,
-      FunctionExpression: checkComponent,
-      ArrowFunctionExpression: checkComponent
+      ReturnStatement(node) {
+        if(hasPreviousStatement(node)) returns.push(node);
+      },
+      "Program:exit"() {
+        const components = getComponents();
+        for(const node of returns) {
+          // A callback inside a component owns its own returns.
+          const owner = sourceCode.getScope(node).variableScope.block;
+          if(components.has(owner)) checkReturn(node);
+        }
+      }
     };
-  }
+  })
 });

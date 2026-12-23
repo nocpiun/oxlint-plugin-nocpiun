@@ -1,10 +1,10 @@
 # `nocpiun/prefer-function-component`
 
-Use function declarations for directly exported [function components](../README.md#react-component-detection). This includes anonymous default exports. TypeScript assertions and `satisfies` preserve direct exports. React `memo` and `forwardRef` calls are allowed, as are local function expressions and arrows.
+Use function declarations for directly exported [function components](../README.md#react-component-detection), including anonymous default exports. Wrapped exports such as `memo(...)` and `forwardRef(...)` are allowed, as are local function expressions and arrows.
 
-For a named re-export the rule checks the exported alias. It reports `export { badge as Badge }` and skips `export { Badge as badge }`. A default export by identifier uses the local name. Component names must start with an uppercase ASCII letter and contain only ASCII letters and digits.
+The rule checks the local definition for named and default exports. An export alias does not affect component detection. For example, if `Badge` is an arrow component, `export { Badge as badge }` still exposes it directly.
 
-The rule also forbids React class declarations and expressions, including local classes. The class must directly extend React's `Component` or `PureComponent` and define an instance `render` method or function field. The render function may return a React element, `null` or `undefined`, including only `null` or `undefined`. Static methods, getters and unrelated classes with a method named `render` are ignored.
+The rule forbids all class declarations and expressions that `eslint-plugin-react` identifies as React components, including local classes. Detection does not require a `render` method.
 
 ## ❌ Incorrect
 

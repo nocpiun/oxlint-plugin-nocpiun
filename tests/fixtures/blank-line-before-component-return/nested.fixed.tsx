@@ -1,4 +1,4 @@
-const Panel = (() => {
+const Panel: React.FC = () => {
   if(loading) {
     track();
 
@@ -25,9 +25,10 @@ const Panel = (() => {
       return <Unknown />;
     }
   }
-}) satisfies React.FC;
+};
 
 function Card() {
+  if(loading) return <Spinner />;
   try {
     load();
 

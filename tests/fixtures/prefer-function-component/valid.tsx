@@ -1,4 +1,3 @@
-class Component {}
 class BaseComponent {}
 
 function memo(component: unknown) {
@@ -39,11 +38,12 @@ export const API = () => 1;
 export const Utility = function() {
   return 1;
 };
-export const LocalMarkup = () => {
+export function LocalMarkup() {
   const element = <div />;
   void element;
+
   return null;
-};
+}
 
 export const renderBadge = (label: string) => <span>{label}</span>;
 
@@ -76,7 +76,7 @@ const NotExported = () => <div />;
 const NotExportedFunction = function() {
   return <div />;
 };
-class NotExportedClass extends Component {
+class NotExportedClass extends BaseComponent {
   render() {
     return <div />;
   }

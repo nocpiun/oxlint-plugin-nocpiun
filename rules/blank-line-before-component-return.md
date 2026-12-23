@@ -2,9 +2,9 @@
 
 Leave a blank line before each `return` and its leading comments when another statement precedes it in the same block. Each nested block and each `switch` case is checked independently. The first statement in a block or case needs no blank line.
 
-The rule checks [function components](../README.md#react-component-detection), including local, nested and async components. Once a function qualifies, the rule also checks `return null`, `return undefined` and bare `return`. A function that only returns empty values does not qualify. Nested functions own their returns.
+The rule checks every return in a [function component](../README.md#react-component-detection), including `return null`, `return undefined` and bare `return`. Each return belongs to its innermost function. Helpers and callbacks inside a component are checked only if the plugin identifies them as components themselves.
 
-The variable name takes precedence over the inner function name. React's `memo` and `forwardRef` can be nested around an inline function. Other calls, comparator callbacks and class methods are skipped. The rule does not follow references such as `memo(renderItem)` back to their definitions.
+For recognized wrappers such as `memo(forwardRef(...))`, the rule checks the inline render function once. It skips comparator callbacks and class methods. It does not follow references such as `memo(renderItem)` back to their definitions.
 
 ## Autofix
 

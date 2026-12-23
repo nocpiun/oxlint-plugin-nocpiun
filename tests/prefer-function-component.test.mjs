@@ -75,20 +75,21 @@ test("is only enabled when React rules are enabled and can be disabled for a pro
   expect(noReact.lint()).toEqual([]);
 });
 
-test("reject local and exported React classes with a matching instance render", () => {
+test("reject local and exported classes detected by eslint-plugin-react regardless of render", () => {
   const fixture = project({ "classes.tsx": sample("classes.tsx") }, {
     "nocpiun/prefer-function-component": "error"
   }, true);
   const issues = fixture.lint();
-  expect(issues.map((issue) => issue.rule)).toEqual(Array(5).fill("nocpiun(prefer-function-component)"));
-  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([4, 8, 12, 16, 20]);
+  expect(issues.map((issue) => issue.rule)).toEqual(Array(6).fill("nocpiun(prefer-function-component)"));
+  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([4, 8, 12, 20, 24, 37]);
 });
 
-test("unwrap assertions on both the definition and the default export", () => {
+test("use the plugin's local component identity before filtering top-level exports", () => {
   const fixture = project({ "exports.tsx": sample("exports.tsx") }, {
     "nocpiun/prefer-function-component": "error"
   }, true);
   const issues = fixture.lint();
-  expect(issues.map((issue) => issue.rule)).toEqual(Array(3).fill("nocpiun(prefer-function-component)"));
-  expect(issues.map((issue) => issue.line).sort((a, b) => a - b)).toEqual([3, 4, 5]);
+  expect(issues).toEqual([
+    { rule: "nocpiun(prefer-function-component)", file: "exports.tsx", line: 14, severity: "error" }
+  ]);
 });

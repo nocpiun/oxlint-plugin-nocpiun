@@ -1,27 +1,29 @@
-import * as R from "react";
-import { memo as wrap, forwardRef as forward } from "react";
-import { memo } from "other";
+import React, { memo, forwardRef, memo as wrap } from "react";
+import { memo as foreignMemo } from "other";
 
-export const Card = wrap(forward(function render(props, ref) {
+export const Card = memo(forwardRef(function render(props: { id: string }, ref: React.ForwardedRef<HTMLDivElement>) {
   const id = props.id;
 
   return <div id={id} ref={ref} />;
 }));
 
-export const Title = R.memo((() => {
-  function helper() { return 1; }
+export const Title = React.memo(() => {
+  function helper() {
+    track();
+    return 1;
+  }
   const title = helper();
 
-  return R.createElement("h1", null, title);
-}) satisfies R.FC);
+  return React.createElement("h1", null, title);
+});
 
-export default wrap(() => {
+export default memo(() => {
   const title = "OK";
 
   return <h1>{title}</h1>;
 });
 
-const Foreign = memo(() => {
+const Foreign = foreignMemo(() => {
   track();
   return <div />;
 });
@@ -51,7 +53,7 @@ function factory(wrap, R) {
   };
 }
 
-const WithCompare = wrap(() => <div />, () => {
+const WithCompare = memo(() => <div />, () => {
   track();
   return <div />;
 });

@@ -37,8 +37,8 @@ export class RenderFieldClass extends Component {
   render = () => <div />;
 }
 
-const badge = () => <span />;
-export { badge as Badge };
+const Badge = () => <span />;
+export { Badge as badge };
 
 export const FragmentComponent = () => <></>;
 export const AsyncComponent = async () => <main />;

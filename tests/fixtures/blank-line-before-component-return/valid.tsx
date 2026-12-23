@@ -29,6 +29,7 @@ export function RenderFallback() {
 
 export function RenderOptions() {
   const ready = isReady();
+
   return ready ? { icon: ready && <span /> } : null;
 }
 
@@ -56,6 +57,7 @@ export function Options() {
 
 export function NoMarkup() {
   log();
+
   return null;
 }
 
@@ -72,6 +74,7 @@ export function Nested() {
 export function Fallback() {
   if(isReady()) return <div />;
   const fallback = getFallback();
+
   return fallback;
 }
 
@@ -82,6 +85,7 @@ export function Spread() {
 
 export function EmptyChoice() {
   track();
+
   return ready ? null : undefined;
 }
 

@@ -13,7 +13,7 @@ test("enable component return spacing only with React and stylistic rules", () =
   expect(nocpiun({ react: true, rules: { [rule]: "off" } }).rules[rule]).toBe("off");
 });
 
-test("ignore non-JSX results, array spreads, first statements and correctly spaced returns", () => {
+test("ignore helpers, first statements and correctly spaced component returns", () => {
   const source = sample("valid.tsx");
   const fixture = project({ "valid.tsx": source }, { react: true });
   expect(fixture.lint()).toEqual([]);
@@ -65,7 +65,7 @@ test.each([
   expect(fixture.lint()).toEqual(issues);
 });
 
-test("follow assertions, React wrappers and named default expressions while preserving CRLF", () => {
+test("check typed components, nested React wrappers and default exports once while preserving CRLF", () => {
   const source = sample("wrappers.tsx", "\r\n");
   const expected = sample("wrappers.fixed.tsx", "\r\n");
   const fixture = project({ "wrapped.tsx": source }, { [rule]: "error" }, true);

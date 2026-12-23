@@ -58,9 +58,9 @@ Project-specific `rules`, `overrides`, `ignorePatterns`, `plugins`, and `jsPlugi
 
 ### React component detection
 
-The three component rules check PascalCase functions and anonymous default exports. At least one return path must produce JSX, a fragment, or a React `createElement` or `cloneElement` call. Other paths may return `null` or `undefined`. The rules allow `condition && <View />` and skip generators, arrays, mixed results and results they cannot identify from the syntax.
+The three component rules use [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) to identify components. Its detection can include functions that return only `null` or mix JSX with other values. It may miss functions wrapped in `as` or `satisfies` expressions.
 
-The rules recognize React imports, including aliases, and follow inline functions through `memo`, `forwardRef` and TypeScript assertions. See [component return spacing](./rules/blank-line-before-component-return.md) for examples and [function components](./rules/prefer-function-component.md) for the class and export rules.
+The plugin recognizes `memo` and `forwardRef`. For other wrappers or local aliases, pass `settings: { componentWrapperFunctions: ["observer", "cache"] }` to the preset.
 
 ### Standalone plugin
 

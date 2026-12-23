@@ -1,4 +1,4 @@
-import React, { createElement as create } from "react";
+import React from "react";
 
 type LinkProps = { id: string };
 export const HTMLLink2 = (p: LinkProps) => {
@@ -8,10 +8,10 @@ export const HTMLLink2 = (p: LinkProps) => {
 };
 
 type TagProps = { id: string };
-export const Tag = (async (p: TagProps) => {
+export const Tag = async (p: TagProps) => {
   const title = p.id;
-  return title ? create("span", null, title) : undefined;
-}) satisfies React.FC;
+  return title ? React.createElement("span", null, title) : undefined;
+};
 
 type IconProps = { id: string };
 export const Icon = function renderIcon(p: IconProps) {
@@ -20,13 +20,31 @@ export const Icon = function renderIcon(p: IconProps) {
 };
 
 type BadgeProps = { id: string };
-export const Badge = ((p: BadgeProps) => {
-  const id = p.id;
-  return id ? React.cloneElement(icon) : null;
-}) as React.FC;
+export const Badge = (p: BadgeProps) => {
+  track(p.id);
+  return null;
+};
 
 type RowProps = { id: string };
 export const Row = (p: RowProps) => {
   const id = p.id;
   return (id ? <div /> : null) ?? <span />;
+};
+
+type MixedProps = { id: string };
+export const Mixed = (p: MixedProps) => {
+  if(p.id) return <div />;
+  return "empty";
+};
+
+type NoticeProps = { title: string };
+export const Notice = (p: NoticeProps) => {
+  if(!p.title) return void console.warn("Missing title");
+  return <span>{p.title}</span>;
+};
+
+type GuardProps = { ready: boolean };
+export const Guard = (p: GuardProps) => {
+  const ready = p.ready;
+  return (ready ? null : undefined) && <div />;
 };

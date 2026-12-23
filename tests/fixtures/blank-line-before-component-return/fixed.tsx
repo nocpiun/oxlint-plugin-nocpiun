@@ -12,12 +12,12 @@ const Status = function() {
   return ready && <Label />;
 };
 
-const Heading = (() => {
+const Heading: React.FC = () => {
   const title = getTitle();
 
   // Keep this with the heading.
   return <h2>{title}</h2>;
-}) satisfies React.FC;
+};
 
 const Message = (function() {
   const ready = isReady();

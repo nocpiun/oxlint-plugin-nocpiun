@@ -27,7 +27,7 @@ test("avoid unsafe moves across declarations or comments", () => {
   expect(fixture.read("unsafe.tsx")).toBe(code);
 });
 
-test("inline only the props parameter through React calls and TypeScript wrappers", () => {
+test("inline props once through memo and forwardRef while preserving the ref type", () => {
   const fixture = project({ "view.tsx": sample("wrappers.tsx") }, rules, true);
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(Array(3).fill("nocpiun(prefer-inline-component-props)"));
   fixture.lint("--fix");
