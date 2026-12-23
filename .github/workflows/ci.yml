@@ -26,7 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test -- --run
+      # Some tests launch the Oxlint CLI four times to verify diagnostics and fixes.
+      - run: npm test -- --run --testTimeout=15000
 
   build:
     name: Build
