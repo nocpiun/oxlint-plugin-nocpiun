@@ -1,6 +1,6 @@
 import { definePlugin } from "@oxlint/plugins";
 import blankLineBeforeComponentReturn from "./rules/blank-line-before-component-return.js";
-import ifElseBraces from "./rules/if-else-braces.js";
+import controlStatementBraces from "./rules/control-statement-braces.js";
 import jsxConditionParens from "./rules/jsx-condition-parens.js";
 import jsxSelfClosingSpacing from "./rules/jsx-self-closing-spacing.js";
 import preferInlineComponentProps from "./rules/prefer-inline-component-props.js";
@@ -15,7 +15,7 @@ export default definePlugin({
   meta: { name: "nocpiun" },
   rules: {
     "blank-line-before-component-return": blankLineBeforeComponentReturn,
-    "if-else-braces": ifElseBraces,
+    "control-statement-braces": controlStatementBraces,
     "jsx-condition-parens": jsxConditionParens,
     "jsx-self-closing-spacing": jsxSelfClosingSpacing,
     "prefer-inline-component-props": preferInlineComponentProps,

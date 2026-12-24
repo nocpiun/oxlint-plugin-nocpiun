@@ -21,7 +21,9 @@ try {
   assert.equal(manifest.version, pkg.version);
   assert.deepEqual(manifest.exports, pkg.exports);
   for(const entry of Object.values(pkg.exports)) {
-    for(const file of [entry.default, entry.types]) assert.ok(existsSync(join(installed, file)), file);
+    for(const file of [entry.default, entry.types]) {
+      assert.ok(existsSync(join(installed, file)), file);
+    }
   }
 
   writeFileSync(join(cwd, "oxlint.config.mts"), `import plugin from "oxlint-plugin-nocpiun";

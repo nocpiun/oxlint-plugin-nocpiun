@@ -289,7 +289,9 @@ function getRank(token: string, order: string[]) {
 
 function getBaseClass(token: string) {
   let base = parseClassToken(token).base;
-  while(base.startsWith("!") || base.startsWith("-")) base = base.slice(1);
+  while(base.startsWith("!") || base.startsWith("-")) {
+    base = base.slice(1);
+  }
   return base;
 }
 

@@ -9,7 +9,9 @@ function unwrap(node: ESTree.Node) {
     || node.type === "TSNonNullExpression"
     || node.type === "TSTypeAssertion"
     || node.type === "ParenthesizedExpression"
-  ) node = node.expression;
+  ) {
+    node = node.expression;
+  }
   return node;
 }
 

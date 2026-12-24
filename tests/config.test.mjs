@@ -12,14 +12,16 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(base.plugins).toContain("typescript");
   expect(base.jsPlugins.map(({ name }) => name)).toContain("@stylistic");
   expect(base.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
-  expect(base.rules["nocpiun/if-else-braces"]).toBe("error");
+  expect(base.rules["nocpiun/control-statement-braces"]).toBe("error");
   expect(base.jsPlugins.map(({ name }) => name)).not.toContain("better-tailwindcss");
 
   const next = nocpiun({ nextjs: true, node: true });
   expect(next.plugins).toContain("react");
   expect(next.plugins).toContain("nextjs");
   expect(next.plugins).toContain("jsx-a11y");
-  for(const { specifier } of next.jsPlugins) expect(existsSync(specifier), specifier).toBe(true);
+  for(const { specifier } of next.jsPlugins) {
+    expect(existsSync(specifier), specifier).toBe(true);
+  }
   expect(next.rules["unicorn/prefer-node-protocol"]).toBe("error");
 
   const minimal = nocpiun({ typescript: false, stylistic: false, react: true, a11y: false });
@@ -28,7 +30,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.plugins).not.toContain("jsx-a11y");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
-  expect(minimal.rules["nocpiun/if-else-braces"]).toBeUndefined();
+  expect(minimal.rules["nocpiun/control-statement-braces"]).toBeUndefined();
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   expect(minimal.overrides).toEqual([]);
 });
@@ -96,25 +98,28 @@ test.each([
   ["file overrides", { overrides: [{ files: ["nested/*.ts"], rules: syntaxRules }] }]
 ])("keep brace errors alongside syntax warnings from %s", (_, options) => {
   const file = "nested/view.ts";
-  const fixture = project({ [file]: sample("if-else.project.ts") }, options);
-  expect(fixture.lint()).toEqual([
+  const source = sample("control-statements.project.ts");
+  const fixture = project({ [file]: source }, options);
+  expect(fixture.lint("--fix")).toEqual([
     { rule: "eslint-js(no-restricted-syntax)", file, line: 1, severity: "warning" },
-    { rule: "nocpiun(if-else-braces)", file, line: 2, severity: "error" },
-    { rule: "nocpiun(if-else-braces)", file, line: 3, severity: "error" }
+    ...[2, 3, 5, 7, 9].map((line) => ({
+      rule: "nocpiun(control-statement-braces)", file, line, severity: "error"
+    }))
   ]);
+  expect(fixture.read(file)).toBe(source);
 });
 
 test("disable brace checks independently of project syntax restrictions", () => {
-  const fixture = project({ "view.ts": sample("if-else.project.ts") }, {
-    rules: { ...syntaxRules, "nocpiun/if-else-braces": "off" }
+  const fixture = project({ "view.ts": sample("control-statements.project.ts") }, {
+    rules: { ...syntaxRules, "nocpiun/control-statement-braces": "off" }
   });
   expect(fixture.lint()).toEqual([{
     rule: "eslint-js(no-restricted-syntax)", file: "view.ts", line: 1, severity: "warning"
   }]);
 });
 
-test("expand braced if bodies and keep else on the closing brace line", () => {
-  const fixture = project({ "branches.ts": sample("if-else.ts") }, {});
+test("expand braced branches and loops and keep else on the closing brace line", () => {
+  const fixture = project({ "view.ts": sample("control-statements.ts") }, {});
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(expect.arrayContaining([
     "@stylistic(curly-newline)", "@stylistic(brace-style)"
   ]));
@@ -122,14 +127,14 @@ test("expand braced if bodies and keep else on the closing brace line", () => {
   fixture.lint("--fix");
   // Indent can only see the new lines on the next pass.
   fixture.lint("--fix");
-  expect(fixture.read("branches.ts")).toBe(sample("if-else.fixed.ts"));
+  expect(fixture.read("view.ts")).toBe(sample("control-statements.fixed.ts"));
   expect(fixture.lint()).toEqual([]);
 });
 
-test("disable if-else formatting with stylistic while keeping project-defined ESLint rules", () => {
+test("disable branch and loop formatting with stylistic while keeping project-defined ESLint rules", () => {
   const fixture = project({
-    "branches.ts": sample("if-else.project.ts"),
-    "layout.ts": sample("if-else.ts")
+    "branches.ts": sample("control-statements.project.ts"),
+    "layout.ts": sample("control-statements.ts")
   }, {
     stylistic: false,
     overrides: [{

@@ -11,7 +11,9 @@ function isExpressionWrapper(node: ESTree.Node) {
 }
 
 function isJsx(node: ESTree.Expression) {
-  while(isExpressionWrapper(node)) node = node.expression;
+  while(isExpressionWrapper(node)) {
+    node = node.expression;
+  }
   return node.type === "JSXElement" || node.type === "JSXFragment";
 }
 
@@ -24,7 +26,9 @@ function isJsxChild(node: ESTree.Node) {
       || (node.parent.type === "ConditionalExpression" && node.parent.test !== node)
       || (node.parent.type === "LogicalExpression" && (node.parent.operator !== "&&" || node.parent.right === node))
     )
-  ) node = node.parent;
+  ) {
+    node = node.parent;
+  }
 
   const { parent } = node;
   return parent?.type === "JSXExpressionContainer" && parent.parent.type !== "JSXAttribute";

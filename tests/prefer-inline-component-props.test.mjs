@@ -8,7 +8,9 @@ test("inline private types in function, arrow and function expression components
   const fixture = project({ "invalid.tsx": sample("invalid.tsx") }, rules, true);
   const issues = fixture.lint();
   expect(issues).toHaveLength(3);
-  for(const issue of issues) expect(issue.rule).toBe("nocpiun(prefer-inline-component-props)");
+  for(const issue of issues) {
+    expect(issue.rule).toBe("nocpiun(prefer-inline-component-props)");
+  }
 
   fixture.lint("--fix");
   expect(fixture.read("invalid.tsx")).toBe(sample("fixed.tsx"));
