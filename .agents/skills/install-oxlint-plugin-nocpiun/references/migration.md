@@ -2,7 +2,9 @@
 
 ## Preserve the baseline
 
-If Oxlint is already installed, inspect its config, `extends`, scoped overrides and CLI flags. Capture `oxlint --print-config` and the linted files at each config root. If ESLint is absent, skip to [Compare rules](#compare-rules). Otherwise preserve both sets of checks.
+For an existing Oxlint setup, capture `oxlint --print-config` and the linted files at each config root before making changes. Account for `extends`, enabled plugins, CLI flags and matching overrides in each file scope. Oxlint enables `correctness` at `warn` by default even when `categories` is absent. Record the effective rules and severities from both implicit and explicit categories, including any narrower exceptions.
+
+If ESLint is absent, skip to [Compare rules](#compare-rules). Otherwise preserve both sets of checks.
 
 For ESLint, record the effective config before changing dependencies or commands.
 
@@ -21,7 +23,7 @@ For ESLint, record the effective config before changing dependencies or commands
 
 ## Compare rules
 
-After the baseline works, add `oxlint-plugin-nocpiun`. Inspect the installed preset from the target package. Substitute the feature options selected for that package.
+After the baseline works, add the [compatible release](../SKILL.md#check-compatibility-before-installing) of `oxlint-plugin-nocpiun`. Inspect the installed preset from the target package. Substitute the feature options selected for that package.
 
 ```sh
 node --input-type=module -e "import nocpiun from 'oxlint-plugin-nocpiun/config'; console.log(JSON.stringify(nocpiun({ react: true }), null, 2))"
@@ -29,14 +31,18 @@ node --input-type=module -e "import nocpiun from 'oxlint-plugin-nocpiun/config';
 
 Compare both `rules` and `overrides[].rules` by effective file scope. Resolve aliases by implementation and supported options. For example, `@typescript-eslint/no-explicit-any` maps to `typescript/no-explicit-any`, and ESLint's `import/order` can use the preset's `import-js/order`. Check core formatting rules such as `quotes` against `@stylistic/quotes`. Similar names alone do not establish equivalence.
 
-Treat a rule as shared only where both configurations specify it for the same files, including inherited settings and explicit disables. Identical settings can be deduplicated. Show representative differences before asking the single policy question in [SKILL.md](../SKILL.md#resolve-rules-once).
+Treat a rule as shared where both sides configure it for the same files, including category-enabled rules, inherited settings and explicit rule disables. The preset sets `categories.correctness` to `off`. This disables the category default without explicitly disabling every member rule. Show representative differences before asking the single policy question in [SKILL.md](../SKILL.md#resolve-rules-once).
 
 ## Merge by scope
 
-- **Project wins** — Pass the project's original severity, options and explicit disables through `nocpiun({ ...features, rules, overrides })` using the mapped IDs. Preserve narrower overrides and their order.
+Under either policy, preserve checks that only the project's categories enabled. Restore the category when it covers the same rules and files, or specify the affected rules individually if the plugin set or scope changes.
+
+- **Project wins** — Pass the project's original severity, options and explicit disables through `nocpiun({ ...features, rules, overrides })` using the mapped IDs. Where a preset rule overrides a project category, set the project's effective rule explicitly in that scope. Preserve narrower overrides and their order.
 - **Preset wins** — Remove competing project entries only in overlapping scopes, including later overrides and alternative IDs. Leave the preset's own entries in place. Preserve project settings everywhere else.
 
-For example, suppose the project sets `prefer-const` to `warn` globally and the preset sets it to `error` only for TypeScript. Project priority keeps `warn` everywhere. With preset priority, move the project setting into a JavaScript override so the preset still checks TypeScript at `error`. A global project entry would suppress the preset's TypeScript override.
+For example, Oxlint's default `correctness` category warns on both `no-unreachable` and `no-unused-vars`. Preserve the `no-unreachable` warning under either policy. Restoring the category alone leaves the preset's explicit `no-unused-vars` error in effect. For project priority, also set `"no-unused-vars": "warn"`. Verify both diagnostics on representative files after merging.
+
+If the project sets `prefer-const` to `warn` globally and the preset sets it to `error` only for TypeScript, project priority keeps `warn` everywhere. With preset priority, move the project setting into a JavaScript override so the preset still checks TypeScript at `error`. A global project entry would suppress the preset's TypeScript override.
 
 ```ts
 export default nocpiun({
@@ -49,6 +55,6 @@ export default nocpiun({
 
 Adapt these globs to preserve all the project's remaining file types.
 
-Pass supported `plugins`, `jsPlugins`, `settings`, `env` and `ignorePatterns` to the factory. Reuse each plugin registration once. For Oxlint fields outside the factory options, such as `globals`, `categories` and `options`, merge them onto its returned object. Preserve nested values, ordered overrides and relative paths. Review the preset's default ignores, particularly React's `**/components/ui/**`, so previously linted files stay covered.
+Pass supported `plugins`, `jsPlugins`, `settings`, `env` and `ignorePatterns` to the factory. Reuse each plugin registration once. Merge any retained `categories`, `globals` and `options` onto the returned object. Preserve nested values, ordered overrides and relative paths. Review the preset's default ignores, particularly React's `**/components/ui/**`, so previously linted files stay covered.
 
 Keep one active Oxlint config per scope. Update scripts, staged-file commands and CI without dropping flags, file patterns or fallback checks. Switch off redundant ESLint tasks and remove unused dependencies only after verification. Clean up only the temporary files created during migration.

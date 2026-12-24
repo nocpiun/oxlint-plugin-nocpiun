@@ -14,6 +14,18 @@ Work in the target project. Install the shared preset from `oxlint-plugin-nocpiu
 - Infer features per workspace from actual dependencies and usage. Keep differing environments scoped. Avoid imposing a frontend preset on a backend package.
 - If already configured, reuse the existing preset call, project overrides and previous choices. Avoid duplicate configs, scripts and plugins. A repeat run with no changes needs no new decision.
 
+## Check compatibility before installing
+
+Before changing dependencies or migrating configs, check the candidate release's Node requirements, Oxlint range and all other peers against the target workspace's manifest and resolved versions. For npm, start with
+
+```sh
+npm view oxlint-plugin-nocpiun@latest version engines peerDependencies peerDependenciesMeta --json
+```
+
+Check optional peers too. If `tailwindcss` is absent, leave it absent. If the release requires `tailwindcss@^4` and the project uses v3, npm can reject the install even with `tailwind: false`. That option only controls linting.
+
+Keep the project's Tailwind version. If the latest release conflicts, repeat the check with a specific version in place of `latest`. Select a compatible release that exports the preset and specify that version when installing. If none fits, report the conflicting versions and stop before modifying the project. Do not bypass peer checks with `--force` or `--legacy-peer-deps`.
+
 ## Choose the installation path
 
 1. **No linter** — Install Oxlint and the preset together. Create the config and a `lint` script that runs `oxlint .` from the package root. Go straight to verification after configuring the preset.
@@ -21,7 +33,7 @@ Work in the target project. Install the shared preset from `oxlint-plugin-nocpiu
 3. **Oxlint only** — Read [Migration and rule precedence](references/migration.md) and start from the existing effective configuration.
 4. **Other tools** — Preserve unrelated lint and formatting tasks. Add Oxlint alongside them without overwriting the existing `lint` command.
 
-Install missing packages as local development dependencies. Check the selected plugin version's Node engines and Oxlint peer range. Reuse compatible versions. For a fresh npm project, run
+Install missing packages as local development dependencies and reuse compatible versions. For a fresh npm project compatible with the latest preset and Oxlint 1.x, run
 
 ```sh
 npm install -D oxlint@^1.78.0 oxlint-plugin-nocpiun
@@ -47,14 +59,14 @@ export default nocpiun({
 | React | Set `react: true`. Accessibility checks follow React unless explicitly disabled with `a11y: false`. |
 | Next.js | Set `nextjs: true`. It already enables React and the Node environment. |
 | Node.js service, CLI or Node-specific package | Set `node: true` for Node rules. Running a build tool with Node alone is insufficient. |
-| Tailwind | Set `tailwind: true`. For v4, use the actual CSS entrypoint relative to the lint working directory for unknown-class detection. Omit the path if unavailable. Never upgrade Tailwind just to enable this feature. |
+| Tailwind | Set `tailwind: true` when the selected release supports the project's Tailwind version. For v4, use the actual CSS entrypoint relative to the lint working directory for unknown-class detection. Omit the path if unavailable. |
 | Code style | Keep the default `stylistic: true` unless the project or user explicitly excludes style checks. |
 
 The preset loads its bundled plugins. Install additional dependencies only for checks the project still needs.
 
 ## Resolve rules once
 
-Compare the original effective rules with the installed preset **before applying project rules**. Include every workspace, matching file override and explicit `off` value. Always retain project-only rules with their settings and scopes. Enable preset-only rules in their intended scopes.
+Compare the original effective rules with the installed preset **before applying project rules**. Include every workspace, matching file override, rule enabled by a default or explicit Oxlint category, and explicit `off` value. Always retain project-only rules with their settings and scopes. Enable preset-only rules in their intended scopes.
 
 If the same rule applies on both sides, summarize the overlaps with a few examples. Ask **one question for the whole installation** in the user's language, unless they already chose a policy.
 
