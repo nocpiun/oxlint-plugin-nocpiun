@@ -8,6 +8,16 @@ Oxlint ruleset for my projects.
 npm install -D oxlint@^1.78.0 oxlint-plugin-nocpiun
 ```
 
+### Install with an agent
+
+To let an agent set up the preset, install the [project skill](./.agents/skills/install-oxlint-plugin-nocpiun/SKILL.md) from your project's root.
+
+```sh
+npx skills add nocpiun/oxlint-plugin-nocpiun
+```
+
+Ask your agent to use `install-oxlint-plugin-nocpiun`. It sets up Oxlint or migrates your existing ESLint configuration, keeps project-only rules, and asks once which settings to use for overlapping rules.
+
 ## Usage
 
 Create `oxlint.config.ts` in the project root.
