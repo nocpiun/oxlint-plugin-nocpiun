@@ -31,6 +31,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
   expect(minimal.rules["nocpiun/control-statement-braces"]).toBeUndefined();
+  expect(minimal.rules["@stylistic/object-curly-newline"]).toBeUndefined();
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   for(const name of ["@stylistic/jsx-wrap-multilines", "@stylistic/jsx-function-call-newline"]) {
     expect(base.rules[name]).toBeUndefined();
@@ -63,10 +64,12 @@ test("separates the Tailwind switch from its CSS entrypoint", () => {
     tailwind: true,
     tailwindEntrypoint: "src/styles.css",
     settings: { nocpiun: { customSetting: true } },
-    rules: { "nocpiun/tailwind-class-order": ["warn", {
-      order: ["flex", "h-*", "w-*"],
-      unknownClassPosition: "start"
-    }] }
+    rules: {
+      "nocpiun/tailwind-class-order": ["warn", {
+        order: ["flex", "h-*", "w-*"],
+        unknownClassPosition: "start"
+      }]
+    }
   });
   expect(customized.settings.nocpiun).toEqual({
     customSetting: true,
@@ -121,6 +124,22 @@ test("disable brace checks independently of project syntax restrictions", () => 
   expect(fixture.lint()).toEqual([{
     rule: "eslint-js(no-restricted-syntax)", file: "view.ts", line: 1, severity: "warning"
   }]);
+});
+
+test("require line breaks inside multiline braces across all object-curly-newline contexts", () => {
+  const fixture = project({ "object.ts": sample("object-curly-newline.ts") }, {});
+  const issues = fixture.lint();
+  // Two missing line breaks for each of the eight multiline examples.
+  expect(issues).toHaveLength(16);
+  for(const issue of issues) {
+    expect(issue).toMatchObject({ rule: "@stylistic(object-curly-newline)", severity: "error" });
+  }
+
+  fixture.lint("--fix");
+  // Indentation follows on the next pass.
+  fixture.lint("--fix");
+  expect(fixture.read("object.ts")).toBe(sample("object-curly-newline.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
 });
 
 test("expand braced branches and loops and keep else on the closing brace line", () => {
