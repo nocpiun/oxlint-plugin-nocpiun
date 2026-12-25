@@ -32,6 +32,8 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
   expect(minimal.rules["nocpiun/control-statement-braces"]).toBeUndefined();
   expect(minimal.rules["@stylistic/object-curly-newline"]).toBeUndefined();
+  expect(minimal.rules["@stylistic/exp-list-style"]).toBeUndefined();
+  expect(minimal.rules["@stylistic/no-trailing-spaces"]).toBeUndefined();
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
   for(const name of ["@stylistic/jsx-wrap-multilines", "@stylistic/jsx-function-call-newline"]) {
     expect(base.rules[name]).toBeUndefined();
@@ -111,7 +113,10 @@ test.each([
   expect(fixture.lint("--fix")).toEqual([
     { rule: "eslint-js(no-restricted-syntax)", file, line: 1, severity: "warning" },
     ...[2, 3, 5, 7, 9].map((line) => ({
-      rule: "nocpiun(control-statement-braces)", file, line, severity: "error"
+      rule: "nocpiun(control-statement-braces)",
+      file,
+      line,
+      severity: "error"
     }))
   ]);
   expect(fixture.read(file)).toBe(source);
@@ -122,35 +127,46 @@ test("disable brace checks independently of project syntax restrictions", () => 
     rules: { ...syntaxRules, "nocpiun/control-statement-braces": "off" }
   });
   expect(fixture.lint()).toEqual([{
-    rule: "eslint-js(no-restricted-syntax)", file: "view.ts", line: 1, severity: "warning"
+    rule: "eslint-js(no-restricted-syntax)",
+    file: "view.ts",
+    line: 1,
+    severity: "warning"
   }]);
 });
 
-test("require line breaks inside multiline braces across all object-curly-newline contexts", () => {
-  const fixture = project({ "object.ts": sample("object-curly-newline.ts") }, {});
-  const issues = fixture.lint();
-  // Two missing line breaks for each of the eight multiline examples.
+test.each([
+  ["object-curly-newline", 3],
+  ["object-curly-newline-count", 4]
+])("wrap multiline and five-entry lists across all brace contexts in %s", (name, passes) => {
+  const file = "entries.ts";
+  const fixture = project({ [file]: sample(`${name}.ts`) }, {});
+  const issues = fixture.lint().filter(({ rule }) => rule === "@stylistic(object-curly-newline)");
+  // Each example needs a line break at both braces.
   expect(issues).toHaveLength(16);
   for(const issue of issues) {
-    expect(issue).toMatchObject({ rule: "@stylistic(object-curly-newline)", severity: "error" });
+    expect(issue.severity).toBe("error");
   }
 
-  fixture.lint("--fix");
-  // Indentation follows on the next pass.
-  fixture.lint("--fix");
-  expect(fixture.read("object.ts")).toBe(sample("object-curly-newline.fixed.ts"));
+  // Braces, list entries, trailing spaces and TypeScript delimiters can require separate passes.
+  for(let pass = 0; pass < passes; pass++) {
+    fixture.lint("--fix");
+  }
+  expect(fixture.read(file)).toBe(sample(`${name}.fixed.ts`));
   expect(fixture.lint()).toEqual([]);
 });
 
-test("require line breaks for five or more entries in every object-curly-newline context", () => {
-  const file = "entries.ts";
-  const fixture = project({ [file]: sample("object-curly-newline-count.ts") }, {});
-  const issues = fixture.lint();
-  const lines = [1, 2, 5, 6, 7, 9, 10, 11];
-  expect(issues.map(({ line }) => line)).toEqual(lines.flatMap((line) => [line, line]));
-  for(const issue of issues) {
-    expect(issue).toMatchObject({ rule: "@stylistic(object-curly-newline)", severity: "error" });
-  }
+test("split multiline lists and calls with five or more arguments while preserving arrays and generics", () => {
+  const file = "grouped.ts";
+  // Add trailing spaces in memory so editors cannot strip them from the fixture.
+  const source = sample("exp-list-style.ts").trimEnd() + "  \n";
+  const fixture = project({ [file]: source }, {});
+  const rules = fixture.lint().map(({ rule }) => rule);
+  expect(rules).toEqual(expect.arrayContaining(["@stylistic(exp-list-style)", "@stylistic(no-trailing-spaces)"]));
+
+  fixture.lint("--fix");
+  fixture.lint("--fix");
+  expect(fixture.read(file)).toBe(sample("exp-list-style.fixed.ts"));
+  expect(fixture.lint()).toEqual([]);
 });
 
 test("expand braced branches and loops and keep else on the closing brace line", () => {
@@ -178,7 +194,10 @@ test("disable branch and loop formatting with stylistic while keeping project-de
     }]
   });
   expect(fixture.lint()).toEqual([{
-    rule: "eslint-js(no-restricted-syntax)", file: "branches.ts", line: 1, severity: "warning"
+    rule: "eslint-js(no-restricted-syntax)",
+    file: "branches.ts",
+    line: 1,
+    severity: "warning"
   }]);
 });
 
@@ -281,6 +300,9 @@ test("file overrides win over the TypeScript preset and project defaults", () =>
   });
 
   expect(fixture.lint()).toEqual([{
-    rule: "typescript(no-explicit-any)", file: "library.ts", line: 1, severity: "error"
+    rule: "typescript(no-explicit-any)",
+    file: "library.ts",
+    line: 1,
+    severity: "error"
   }]);
 });

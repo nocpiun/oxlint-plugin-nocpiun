@@ -20,7 +20,10 @@ test.each([
   const fixture = project({ [file]: source }, rules, true);
   const issues = fixture.lint();
   expect(issues).toEqual(lines.map((line) => ({
-    rule: "nocpiun(control-statement-braces)", file, line, severity: "error"
+    rule: "nocpiun(control-statement-braces)",
+    file,
+    line,
+    severity: "error"
   })));
   expect(fixture.lint("--fix")).toEqual(issues);
   expect(fixture.read(file)).toBe(source);

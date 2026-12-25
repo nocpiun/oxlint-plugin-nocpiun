@@ -33,7 +33,7 @@ export function project(files, options, standalone = false) {
       rules: options
     }));
   } else {
-    writeFileSync(join(cwd, "oxlint.config.mts"), `import nocpiun from "${config}";\nexport default nocpiun(${JSON.stringify(options)});\n`);
+    writeFileSync(join(cwd, "oxlint.config.mts"), `import nocpiun from "${config}";\nexport default nocpiun(${JSON.stringify(options, null, 2)});\n`);
   }
 
   for(const [file, code] of Object.entries(files)) {
@@ -45,7 +45,9 @@ export function project(files, options, standalone = false) {
     read: (file) => readFileSync(join(cwd, file), "utf8"),
     lint(...flags) {
       const { status, stderr, stdout, error } = spawnSync(
-        process.execPath, [cli, "--format", "json", ...flags, "."], { cwd, encoding: "utf8" }
+        process.execPath,
+        [cli, "--format", "json", ...flags, "."],
+        { cwd, encoding: "utf8" }
       );
       if(error) throw error;
       expect([0, 1], stderr || stdout).toContain(status);
