@@ -4,7 +4,9 @@ export function Example({ a, b }: { a: boolean, b: boolean }) {
     && b
   ) return <div />;
 
-  return <section>
-    <br />
-         </section>;
+  return (
+    <section>
+      <br />
+    </section>
+  );
 }
