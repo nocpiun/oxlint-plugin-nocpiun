@@ -117,7 +117,7 @@ export const defaultTailwindOrder = [
   "ease-*",
   "delay-*",
   "animate-*",
-  
+
   "z-*",
   "cursor-*"
 ];

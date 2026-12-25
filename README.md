@@ -94,7 +94,7 @@ The preset loads these external plugins and configures the listed rules.
 
 | Namespace | Package | Configured rules |
 | --- | --- | --- |
-| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `curly-newline`, `object-curly-newline`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `operator-linebreak`, `member-delimiter-style`, `jsx-wrap-multilines`, `jsx-function-call-newline` |
+| `@stylistic` | `@stylistic/eslint-plugin` | `indent`, `semi`, `quotes`, `keyword-spacing`, `brace-style`, `curly-newline`, `object-curly-newline`, `exp-list-style`, `arrow-parens`, `implicit-arrow-linebreak`, `nonblock-statement-body-position`, `no-multiple-empty-lines`, `no-trailing-spaces`, `operator-linebreak`, `member-delimiter-style`, `jsx-wrap-multilines`, `jsx-function-call-newline` |
 | `antfu` | `eslint-plugin-antfu` | `consistent-chaining` |
 | `import-js` | `eslint-plugin-import` | `order` |
 | `legibility` | `oxlint-plugin-legibility` | `prefer-guard-clauses`; `no-trivial-wrapper-functions` and `no-unmatched-comments` are `off` |

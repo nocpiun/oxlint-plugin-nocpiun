@@ -23,6 +23,15 @@ export const stylisticRules: DummyRuleMap = {
   }],
   "@stylistic/brace-style": ["error", "1tbs", { allowSingleLine: true }],
   "@stylistic/object-curly-newline": ["error", { multiline: true, consistent: true, minProperties: 5 }],
+  "@stylistic/exp-list-style": ["error", {
+    overrides: {
+      "()": { singleLine: { maxItems: 4 } },
+      "[]": "off",
+      "<>": "off",
+      ImportAttributes: "off",
+      JSONObjectExpression: "off"
+    }
+  }],
   "nocpiun/control-statement-braces": "error",
   "@stylistic/curly-newline": ["error", {
     consistent: true,
@@ -40,6 +49,7 @@ export const stylisticRules: DummyRuleMap = {
     overrides: { while: "any", do: "any", for: "any" }
   }],
   "@stylistic/no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],
+  "@stylistic/no-trailing-spaces": "error",
   "@stylistic/operator-linebreak": ["error", "after", {
     overrides: {
       "&&": "before",
