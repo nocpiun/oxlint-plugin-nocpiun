@@ -28,6 +28,11 @@ Use a focused test while developing, for example `npx vitest --run tests/multili
 
 Use TypeScript for source code and two-space indentation. Keep imports explicit and use `.js` extensions in local ESM imports. Name rule files after their rule IDs in kebab case, and name exported rule constants in camel case. Follow the repository Oxlint configuration for quotes, semicolons, operator line breaks, and conditional formatting. Do not edit `dist/` by hand.
 
+## Adding Lint Rules
+
+- Before adding a lint rule, search Oxlint's built-in rules and third-party ESLint plugins, including ESLint Stylistic. Check whether an existing rule, its options, or a combination of rules can meet the request.
+- Prefer configuring existing rules. If the closest match differs from the requested behavior, explain what it covers and what it misses with concrete examples. Ask the user whether to accept the differences or implement a custom rule. Wait for explicit approval before writing a custom rule to cover the gap.
+
 ## Testing Guidelines
 
 Vitest is the test framework. Keep one test module per custom rule. Add representative input and expected output under that rule's fixture directory. Fixed-output tests should run `--fix` and verify a second lint pass is clean. Fixture files are intentionally excluded from TypeScript type checking.

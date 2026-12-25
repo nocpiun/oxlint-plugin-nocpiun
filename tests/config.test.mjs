@@ -32,6 +32,11 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
   expect(minimal.rules["nocpiun/control-statement-braces"]).toBeUndefined();
   expect(minimal.rules["nocpiun/jsx-self-closing-spacing"]).toBeUndefined();
+  for(const name of ["@stylistic/jsx-wrap-multilines", "@stylistic/jsx-function-call-newline"]) {
+    expect(base.rules[name]).toBeUndefined();
+    expect(minimal.rules[name]).toBeUndefined();
+    expect(next.rules[name][0]).toBe("error");
+  }
   expect(minimal.overrides).toEqual([]);
 });
 
@@ -207,6 +212,25 @@ test("JSX layout and logical condition fixes converge with third-party rules", (
   expect(fixed).toBe(sample("layout.fixed.tsx"));
   expect(fixture.lint("--fix")).toEqual([]);
   expect(fixture.read("app.tsx")).toBe(fixed);
+});
+
+test("wrap multiline JSX and reuse call parentheses for JSX arguments", () => {
+  const fixture = project({ "app.tsx": sample("multiline-jsx.tsx") }, { react: true });
+  const issues = fixture.lint().filter(({ rule }) => rule.startsWith("@stylistic(jsx-"));
+  expect(issues.map(({ rule, line }) => [rule, line])).toEqual([
+    ["@stylistic(jsx-wrap-multilines)", 1],
+    ["@stylistic(jsx-function-call-newline)", 7],
+    ["@stylistic(jsx-wrap-multilines)", 18]
+  ]);
+
+  // Wrapping, indentation and closing tag alignment see each other's edits on successive passes.
+  for(let pass = 0; pass < 3; pass++) {
+    fixture.lint("--fix");
+  }
+  const expected = sample("multiline-jsx.fixed.tsx");
+  expect(fixture.read("app.tsx")).toBe(expected);
+  expect(fixture.lint("--fix")).toEqual([]);
+  expect(fixture.read("app.tsx")).toBe(expected);
 });
 
 test("file overrides win over the TypeScript preset and project defaults", () => {

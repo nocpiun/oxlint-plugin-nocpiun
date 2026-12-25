@@ -37,6 +37,17 @@ export const reactRules: DummyRuleMap = {
 };
 
 export const jsxStyleRules: DummyRuleMap = {
+  "@stylistic/jsx-wrap-multilines": ["error", {
+    declaration: "parens-new-line",
+    assignment: "parens-new-line",
+    return: "parens-new-line",
+    arrow: "parens-new-line",
+    condition: "parens-new-line",
+    logical: "parens-new-line",
+    prop: "parens-new-line",
+    propertyValue: "parens-new-line"
+  }],
+  "@stylistic/jsx-function-call-newline": ["error", "multiline"],
   "nocpiun/blank-line-before-component-return": "error",
   "react-js/jsx-closing-bracket-location": ["error", "after-props"],
   "react-js/jsx-closing-tag-location": ["error", "tag-aligned"],
