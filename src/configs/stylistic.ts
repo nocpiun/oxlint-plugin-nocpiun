@@ -22,7 +22,7 @@ export const stylisticRules: DummyRuleMap = {
     }
   }],
   "@stylistic/brace-style": ["error", "1tbs", { allowSingleLine: true }],
-  "@stylistic/object-curly-newline": ["error", { multiline: true, consistent: true }],
+  "@stylistic/object-curly-newline": ["error", { multiline: true, consistent: true, minProperties: 5 }],
   "nocpiun/control-statement-braces": "error",
   "@stylistic/curly-newline": ["error", {
     consistent: true,

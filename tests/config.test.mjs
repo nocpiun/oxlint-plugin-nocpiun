@@ -142,6 +142,17 @@ test("require line breaks inside multiline braces across all object-curly-newlin
   expect(fixture.lint()).toEqual([]);
 });
 
+test("require line breaks for five or more entries in every object-curly-newline context", () => {
+  const file = "entries.ts";
+  const fixture = project({ [file]: sample("object-curly-newline-count.ts") }, {});
+  const issues = fixture.lint();
+  const lines = [1, 2, 5, 6, 7, 9, 10, 11];
+  expect(issues.map(({ line }) => line)).toEqual(lines.flatMap((line) => [line, line]));
+  for(const issue of issues) {
+    expect(issue).toMatchObject({ rule: "@stylistic(object-curly-newline)", severity: "error" });
+  }
+});
+
 test("expand braced branches and loops and keep else on the closing brace line", () => {
   const fixture = project({ "view.ts": sample("control-statements.ts") }, {});
   expect(fixture.lint().map((issue) => issue.rule)).toEqual(expect.arrayContaining([
