@@ -1,6 +1,6 @@
 {
   "name": "oxlint-plugin-nocpiun",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Oxlint ruleset for my projects.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
