@@ -4,6 +4,7 @@ export const baseRules: DummyRuleMap = {
   "no-array-constructor": "error",
   "no-unused-expressions": "off",
   "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }],
+  "no-void": "error",
   "no-else-return": "warn",
   "arrow-body-style": ["error", "as-needed"],
   "import/first": "error",

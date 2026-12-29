@@ -30,6 +30,7 @@ test("defaults and framework switches load only the selected plugins", () => {
   expect(minimal.plugins).not.toContain("jsx-a11y");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("@stylistic");
   expect(minimal.jsPlugins.map(({ name }) => name)).not.toContain("eslint-js");
+  expect(minimal.rules["no-void"]).toBe("error");
   expect(minimal.rules["nocpiun/control-statement-braces"]).toBeUndefined();
   expect(minimal.rules["@stylistic/object-curly-newline"]).toBeUndefined();
   expect(minimal.rules["@stylistic/exp-list-style"]).toBeUndefined();
@@ -90,6 +91,17 @@ test("shared config enforces import ordering, styling, chaining and node rules",
   expect(codes).toEqual(expect.arrayContaining([
     "import-js(order)", "@stylistic(semi)", "antfu(consistent-chaining)", "unicorn(prefer-node-protocol)"
   ]));
+});
+
+test("reject the void operator but allow TypeScript void types", () => {
+  const source = sample("no-void.ts");
+  const fixture = project({ "example.ts": source }, {});
+  const issues = fixture.lint("--fix").sort((a, b) => a.line - b.line);
+  expect(issues).toEqual([
+    { rule: "eslint(no-void)", file: "example.ts", line: 4, severity: "error" },
+    { rule: "eslint(no-void)", file: "example.ts", line: 7, severity: "error" }
+  ]);
+  expect(fixture.read("example.ts")).toBe(source);
 });
 
 test("allow single quotes and backticks when they avoid escaping double quotes", () => {
