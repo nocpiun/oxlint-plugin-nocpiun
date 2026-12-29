@@ -1,3 +1,5 @@
+declare function consume(...values: unknown[]): void;
+
 class BaseComponent {}
 
 function memo(component: unknown) {
@@ -40,7 +42,7 @@ export const Utility = function() {
 };
 export function LocalMarkup() {
   const element = <div />;
-  void element;
+  consume(element);
 
   return null;
 }
@@ -82,6 +84,4 @@ class NotExportedClass extends BaseComponent {
   }
 }
 
-void NotExported;
-void NotExportedFunction;
-void NotExportedClass;
+consume(NotExported, NotExportedFunction, NotExportedClass);
